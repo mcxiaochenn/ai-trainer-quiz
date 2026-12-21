@@ -14,6 +14,7 @@ export const DEFAULT_PREFS: UserPreferences = {
   autoNextOnCorrect: false,
   autoNextDelayMs: 650,
   practiceViewMode: 'focus',
+  skipAnswered: false,
 };
 
 export function createEmptyState(): PersistedState {

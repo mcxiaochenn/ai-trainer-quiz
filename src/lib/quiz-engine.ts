@@ -229,3 +229,56 @@ export function normalizeStem(text: string): string {
     .replace(/\s+/g, '')
     .replace('的的总和', '的总和');
 }
+
+export interface NextIndexResult {
+  index: number;
+  wrapped: boolean;
+  allAnswered: boolean;
+}
+
+/** 根据 skipAnswered 决定下一题位置；开启跳过时优先向后找未答，再环绕检查前面漏题 */
+export function findNextQuestionIndex(
+  ids: string[],
+  currentIdx: number,
+  isAnswered: (id: string) => boolean,
+  skipAnswered: boolean,
+): NextIndexResult {
+  const len = ids.length;
+  if (len === 0) {
+    return { index: -1, wrapped: false, allAnswered: true };
+  }
+
+  if (!skipAnswered) {
+    const next = currentIdx + 1;
+    if (next < len) {
+      return { index: next, wrapped: false, allAnswered: false };
+    }
+    return { index: -1, wrapped: false, allAnswered: false };
+  }
+
+  for (let i = currentIdx + 1; i < len; i++) {
+    if (!isAnswered(ids[i])) {
+      return { index: i, wrapped: false, allAnswered: false };
+    }
+  }
+
+  for (let i = 0; i < currentIdx; i++) {
+    if (!isAnswered(ids[i])) {
+      return { index: i, wrapped: true, allAnswered: false };
+    }
+  }
+
+  const allDone = currentIdx >= 0 && currentIdx < len ? isAnswered(ids[currentIdx]) : true;
+  return { index: -1, wrapped: false, allAnswered: allDone };
+}
+
+/** 切换单元或筛选时的初始落点：开启跳过已作答时停在第一道未作答，若全答完则停在 0 */
+export function findInitialQuestionIndex(
+  ids: string[],
+  isAnswered: (id: string) => boolean,
+  skipAnswered: boolean,
+): number {
+  if (ids.length === 0 || !skipAnswered) return 0;
+  const first = ids.findIndex((id) => !isAnswered(id));
+  return first >= 0 ? first : 0;
+}

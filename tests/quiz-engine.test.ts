@@ -3,6 +3,8 @@ import { BANK, OFFICIAL_EXAM_IDS, QUESTIONS, QUESTION_BY_ID } from '../src/lib/b
 import {
   calcExamScore,
   checkAnswer,
+  findInitialQuestionIndex,
+  findNextQuestionIndex,
   generateStratifiedExam,
   highlightSegments,
   matchesSearch,
@@ -93,5 +95,50 @@ describe('判题、计分、搜索与分层抽卷引擎', () => {
     expect(exam.filter((q) => q.type === 'm')).toHaveLength(10);
     const coveredUnits = new Set(exam.map((q) => q.unitId));
     expect(coveredUnits.size).toBe(20);
+  });
+
+  it('跳过已作答导航支持顺序推进、跳过连续已答题、环绕查漏与全答完判定', () => {
+    const ids = ['q1', 'q2', 'q3', 'q4', 'q5'];
+    const answered = new Set(['q1', 'q2', 'q4']);
+    const isAnswered = (id: string) => answered.has(id);
+
+    // 初始定位：关闭跳过停在 0，开启跳过落到第一道未答 q3 (index 2)
+    expect(findInitialQuestionIndex(ids, isAnswered, false)).toBe(0);
+    expect(findInitialQuestionIndex(ids, isAnswered, true)).toBe(2);
+
+    // 关闭跳过：顺序递增
+    expect(findNextQuestionIndex(ids, 0, isAnswered, false)).toEqual({
+      index: 1,
+      wrapped: false,
+      allAnswered: false,
+    });
+    expect(findNextQuestionIndex(ids, 4, isAnswered, false)).toEqual({
+      index: -1,
+      wrapped: false,
+      allAnswered: false,
+    });
+
+    // 开启跳过：在 q3(2) 之后跳过已答 q4(3) 直达 q5(4)
+    expect(findNextQuestionIndex(ids, 2, isAnswered, true)).toEqual({
+      index: 4,
+      wrapped: false,
+      allAnswered: false,
+    });
+
+    // 在末尾 q5(4) 之后环绕回到前半段漏答 q3(2)
+    expect(findNextQuestionIndex(ids, 4, isAnswered, true)).toEqual({
+      index: 2,
+      wrapped: true,
+      allAnswered: false,
+    });
+
+    // 全部已答完时返回 allAnswered: true
+    const allDone = () => true;
+    expect(findInitialQuestionIndex(ids, allDone, true)).toBe(0);
+    expect(findNextQuestionIndex(ids, 2, allDone, true)).toEqual({
+      index: -1,
+      wrapped: false,
+      allAnswered: true,
+    });
   });
 });

@@ -110,6 +110,7 @@ export interface UserPreferences {
   autoNextOnCorrect: boolean;
   autoNextDelayMs: number;
   practiceViewMode: 'focus' | 'list';
+  skipAnswered: boolean; // 刷题时跳过已作答题目
 }
 
 export interface PersistedState {

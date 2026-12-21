@@ -4,6 +4,7 @@
   import {
     calcExamScore,
     checkAnswer,
+    findNextQuestionIndex,
     generateStratifiedExam,
   } from '../lib/quiz-engine';
   import { store } from '../lib/storage.svelte';
@@ -15,6 +16,7 @@
   let reviewIdx = $state(0);
   let reviewOnlyWrong = $state(false);
   let showCustomBox = $state(false);
+  let examSkipAnswered = $state(false);
 
   // 自定义专项小测参数
   let customScope = $state<'all' | 'high'>('high');
@@ -163,6 +165,29 @@
     store.saveExamDraft(activeDraft);
   }
 
+  function examNext() {
+    if (!activeDraft) return;
+    const res = findNextQuestionIndex(
+      activeDraft.questionIds,
+      activeDraft.currentIdx,
+      (id) => activeDraft!.answers[id] !== undefined,
+      examSkipAnswered,
+    );
+    if (res.index >= 0) {
+      setIdx(res.index);
+      if (res.wrapped) {
+        store.notify('已绕回前面未作答题目', 'info');
+      }
+      return;
+    }
+    if (examSkipAnswered) {
+      store.notify(
+        res.allAnswered ? '全部题目均已作答，可以检查标记或交卷 ✓' : '后面已无未作答题目',
+        'success',
+      );
+    }
+  }
+
   function doSubmit(autoTimeout = false) {
     if (!activeDraft) return;
     const qs = activeDraft.questionIds.map((id) => QUESTION_BY_ID[id]).filter(Boolean);
@@ -293,13 +318,23 @@
         >
           ← 上一题
         </button>
-        {#if activeDraft.currentIdx < activeDraft.questionIds.length - 1}
+
+        <button
+          type="button"
+          class="chip {examSkipAnswered ? 'active' : ''}"
+          onclick={() => (examSkipAnswered = !examSkipAnswered)}
+          title="开启后点击下一题将自动跳过已作答题目，方便快速补完空白题"
+        >
+          ⏭ 跳过已答
+        </button>
+
+        {#if examSkipAnswered || activeDraft.currentIdx < activeDraft.questionIds.length - 1}
           <button
             type="button"
             class="btn btn-primary"
-            onclick={() => setIdx(activeDraft!.currentIdx + 1)}
+            onclick={examNext}
           >
-            下一题 →
+            {examSkipAnswered ? '下一未答 →' : '下一题 →'}
           </button>
         {:else}
           <button type="button" class="btn btn-primary" onclick={() => doSubmit(false)}>

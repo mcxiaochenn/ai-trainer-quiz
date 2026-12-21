@@ -1,7 +1,11 @@
 <script lang="ts">
   import { UNITS, UNIT_BY_ID } from '../data/units';
   import { QUESTIONS } from '../lib/bank';
-  import { shuffle } from '../lib/quiz-engine';
+  import {
+    findInitialQuestionIndex,
+    findNextQuestionIndex,
+    shuffle,
+  } from '../lib/quiz-engine';
   import { store } from '../lib/storage.svelte';
   import type { AnswerValue, QuestionType } from '../lib/types';
   import QuestionCard from './QuestionCard.svelte';
@@ -19,6 +23,11 @@
   let retryingIds = $state<Record<string, boolean>>({});
   let autoNextTimer: ReturnType<typeof setTimeout> | null = null;
 
+  function isAnsweredForSkip(qid: string): boolean {
+    if (retryingIds[qid]) return false;
+    return sessionAnswers[qid] !== undefined || store.data.practice[qid] !== undefined;
+  }
+
   // 响应从仪表盘跳转过来的单元
   $effect(() => {
     selectedUnit = store.practiceFocusUnit;
@@ -33,7 +42,14 @@
       if (relevanceFilter !== 'all' && UNIT_BY_ID[q.unitId]?.relevance !== relevanceFilter) {
         return false;
       }
-      if (statusFilter === 'unanswered' && store.data.practice[q.id]) return false;
+      if (
+        statusFilter === 'unanswered' &&
+        store.data.practice[q.id] &&
+        sessionAnswers[q.id] === undefined &&
+        !retryingIds[q.id]
+      ) {
+        return false;
+      }
       if (statusFilter === 'wrong' && !store.data.mistakes[q.id]) return false;
       if (statusFilter === 'bookmarked' && !store.data.bookmarks[q.id]) return false;
       if (statusFilter === 'errata' && !q.errata) return false;
@@ -46,6 +62,40 @@
     return list;
   });
 
+  const filteredIds = $derived(filteredQuestions.map((q) => q.id));
+
+  const unansweredRemaining = $derived(
+    filteredQuestions.filter((q) => !isAnsweredForSkip(q.id)).length,
+  );
+
+  // 列表连刷模式：开启「跳过已作答」时隐藏历史已作答，但保留本轮会话刚答过或正在重练的题
+  const listVisibleQuestions = $derived.by(() => {
+    if (!store.data.prefs.skipAnswered) return filteredQuestions;
+    return filteredQuestions.filter(
+      (q) =>
+        !store.data.practice[q.id] ||
+        sessionAnswers[q.id] !== undefined ||
+        retryingIds[q.id],
+    );
+  });
+
+  // 筛选条件（不含答题本身）变化时，若开启跳过已作答则自动落到第一道未作答
+  let filterResetKey = $derived(
+    `${selectedUnit}|${typeFilter}|${relevanceFilter}|${statusFilter}|${shuffled}|${shuffleSeed}`,
+  );
+  let lastFilterKey = '';
+  $effect(() => {
+    const key = filterResetKey;
+    if (key !== lastFilterKey) {
+      lastFilterKey = key;
+      currentIdx = findInitialQuestionIndex(
+        filteredIds,
+        isAnsweredForSkip,
+        store.data.prefs.skipAnswered,
+      );
+    }
+  });
+
   $effect(() => {
     if (currentIdx >= filteredQuestions.length) {
       currentIdx = Math.max(0, filteredQuestions.length - 1);
@@ -53,6 +103,15 @@
   });
 
   const currentQuestion = $derived(filteredQuestions[currentIdx] ?? null);
+
+  const nextPreview = $derived(
+    findNextQuestionIndex(
+      filteredIds,
+      currentIdx,
+      isAnsweredForSkip,
+      store.data.prefs.skipAnswered,
+    ),
+  );
 
   function getDisplayedAnswer(qid: string): AnswerValue | undefined {
     if (retryingIds[qid]) return undefined;
@@ -63,6 +122,38 @@
   function isQuestionRevealed(qid: string): boolean {
     if (retryingIds[qid]) return false;
     return sessionAnswers[qid] !== undefined || store.data.practice[qid] !== undefined;
+  }
+
+  function advanceToNext(silentEnd = false) {
+    const res = findNextQuestionIndex(
+      filteredIds,
+      currentIdx,
+      isAnsweredForSkip,
+      store.data.prefs.skipAnswered,
+    );
+    if (res.index >= 0) {
+      currentIdx = res.index;
+      if (res.wrapped) {
+        store.notify('已绕回前面漏掉的未作答题目', 'info');
+      }
+      return;
+    }
+    if (!silentEnd && store.data.prefs.skipAnswered) {
+      store.notify(
+        res.allAnswered ? '当前筛选范围内的题目已全部作答 🎉' : '没有更多未作答题目了',
+        'success',
+      );
+    }
+  }
+
+  function toggleSkipAnswered() {
+    const nextVal = !store.data.prefs.skipAnswered;
+    store.updatePrefs({ skipAnswered: nextVal });
+    if (nextVal && store.data.prefs.practiceViewMode === 'focus' && currentQuestion) {
+      if (isAnsweredForSkip(currentQuestion.id)) {
+        advanceToNext(false);
+      }
+    }
   }
 
   function handleAnswer(qid: string, ans: AnswerValue) {
@@ -80,11 +171,10 @@
     if (
       isCorrect &&
       store.data.prefs.autoNextOnCorrect &&
-      store.data.prefs.practiceViewMode === 'focus' &&
-      currentIdx < filteredQuestions.length - 1
+      store.data.prefs.practiceViewMode === 'focus'
     ) {
       autoNextTimer = setTimeout(() => {
-        currentIdx = Math.min(filteredQuestions.length - 1, currentIdx + 1);
+        advanceToNext(false);
       }, store.data.prefs.autoNextDelayMs);
     }
   }
@@ -101,7 +191,7 @@
   }
 
   function next() {
-    if (currentIdx < filteredQuestions.length - 1) currentIdx++;
+    advanceToNext(false);
   }
 
   // 键盘快捷键支持（仅在专注单题模式且非输入框聚焦时生效）
@@ -304,6 +394,15 @@
 
           <button
             type="button"
+            class="chip {store.data.prefs.skipAnswered ? 'active' : ''}"
+            onclick={toggleSkipAnswered}
+            title="开启后切单元、点下一题及自动跳题均自动跳过已作答题目（上一题仍可回看）"
+          >
+            ⏭ 跳过已作答
+          </button>
+
+          <button
+            type="button"
             class="chip {store.data.prefs.autoNextOnCorrect ? 'active' : ''}"
             onclick={() =>
               store.updatePrefs({ autoNextOnCorrect: !store.data.prefs.autoNextOnCorrect })}
@@ -352,9 +451,12 @@
       <div class="focus-bar">
         <span class="mono focus-counter">
           第 <strong>{currentIdx + 1}</strong> / {filteredQuestions.length} 题
+          {#if store.data.prefs.skipAnswered}
+            · 未答 <strong class="unanswered-accent">{unansweredRemaining}</strong>
+          {/if}
         </span>
         <span class="kbd-tip">
-          快捷键：<kbd>T</kbd>/<kbd>F</kbd> 或 <kbd>A–D</kbd> 作答 · <kbd>←</kbd><kbd>→</kbd> 切题 · <kbd>Enter</kbd> 下一题
+          快捷键：<kbd>T</kbd>/<kbd>F</kbd> 或 <kbd>A–D</kbd> 作答 · <kbd>←</kbd><kbd>→</kbd> 切题 · <kbd>Enter</kbd> {store.data.prefs.skipAnswered ? '下一未答' : '下一题'}
         </span>
       </div>
 
@@ -377,10 +479,14 @@
         <button
           type="button"
           class="btn btn-primary"
-          disabled={currentIdx >= filteredQuestions.length - 1}
+          disabled={!store.data.prefs.skipAnswered && nextPreview.index < 0}
           onclick={next}
         >
-          下一题 →
+          {#if store.data.prefs.skipAnswered}
+            {nextPreview.index >= 0 ? '下一未答 →' : '已全部作答 ✓'}
+          {:else}
+            下一题 →
+          {/if}
         </button>
       </div>
 
@@ -400,22 +506,35 @@
         </div>
       </details>
     {:else}
-      <div class="list-info">
-        共 <strong>{filteredQuestions.length}</strong> 题（为保证流畅滚动，每次展示前 30 题；可按左侧单元精确切换）
-      </div>
-      <div class="list-stack">
-        {#each filteredQuestions.slice(0, 30) as q (q.id)}
-          <QuestionCard
-            question={q}
-            mode="practice"
-            surface="light"
-            userAnswer={getDisplayedAnswer(q.id)}
-            revealed={isQuestionRevealed(q.id)}
-            onAnswer={(ans) => handleAnswer(q.id, ans)}
-            onRetry={() => handleRetry(q.id)}
-          />
-        {/each}
-      </div>
+      {#if listVisibleQuestions.length === 0}
+        <div class="empty-card glass-panel">
+          <p>🎉 当前范围的未作答题目已全部刷完！</p>
+          <button type="button" class="btn btn-glass btn-sm" onclick={toggleSkipAnswered}>
+            关闭「跳过已作答」查看全部题目
+          </button>
+        </div>
+      {:else}
+        <div class="list-info">
+          共 <strong>{listVisibleQuestions.length}</strong> 题
+          {#if store.data.prefs.skipAnswered}
+            （已跳过历史已作答，保留本轮刚答过的题以便看解析）
+          {/if}
+          · 每次展示前 30 题，可按左侧单元精确切换
+        </div>
+        <div class="list-stack">
+          {#each listVisibleQuestions.slice(0, 30) as q (q.id)}
+            <QuestionCard
+              question={q}
+              mode="practice"
+              surface="light"
+              userAnswer={getDisplayedAnswer(q.id)}
+              revealed={isQuestionRevealed(q.id)}
+              onAnswer={(ans) => handleAnswer(q.id, ans)}
+              onRetry={() => handleRetry(q.id)}
+            />
+          {/each}
+        </div>
+      {/if}
     {/if}
   </div>
 </section>
@@ -573,6 +692,10 @@
     padding: 0 4px;
     font-size: 13px;
     color: var(--foreground-secondary);
+  }
+
+  .unanswered-accent {
+    color: var(--accent);
   }
 
   .kbd-tip kbd {
