@@ -76,6 +76,73 @@ export function isBlockedDevtoolsKey(e: ShortcutKeyLike): boolean {
   return false;
 }
 
+export interface MobileEnvLike {
+  userAgent?: string;
+  maxTouchPoints?: number;
+  coarsePointer?: boolean;
+  screenWidth?: number;
+}
+
+export interface WindowDimensionMetrics {
+  outerWidth: number;
+  innerWidth: number;
+  outerHeight: number;
+  innerHeight: number;
+  isMobile: boolean;
+}
+
+/**
+ * 判定是否为移动端/平板触屏浏览器：
+ * 移动浏览器无本地停靠式 DevTools，且状态栏/地址栏/底栏/软键盘、物理像素上报差异
+ * 与原生 logcat 控制台桥接极易导致尺寸差和 Console Getter 探针假阳性。
+ */
+export function isMobileEnvironment(env?: MobileEnvLike): boolean {
+  const ua =
+    env?.userAgent ??
+    (typeof navigator !== 'undefined' ? navigator.userAgent : '');
+  if (
+    /android|iphone|ipad|ipod|mobile|harmonyos|miuibrowser|edga|edgios|crios|fxios|ucbrowser|quark|micromessenger|qqbrowser/i.test(
+      ua,
+    )
+  ) {
+    return true;
+  }
+  const touchPoints =
+    env?.maxTouchPoints ??
+    (typeof navigator !== 'undefined' ? navigator.maxTouchPoints ?? 0 : 0);
+  const coarse =
+    env?.coarsePointer ??
+    (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(pointer: coarse)').matches
+      : false);
+  const screenWidth =
+    env?.screenWidth ??
+    (typeof window !== 'undefined'
+      ? Math.min(window.screen?.width || 9999, window.innerWidth || 9999)
+      : 9999);
+  // 兼容在手机/平板上开启「请求桌面版网站」伪装 UA 的场景
+  if (coarse && touchPoints > 0 && screenWidth <= 1024) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * 窗口内外尺寸差判定（仅桌面端生效）：
+ * - 移动端直接返回 false，杜绝手机浏览器工具栏/软键盘/像素比差异误报
+ * - 使用有符号差值（outer - inner），避免桌面缩小缩放（inner > outer）误报
+ * - 提高阈值至宽 220px / 高 260px，兼容桌面书签栏与常规侧边栏
+ */
+export function shouldFlagWindowDimensionDiff(m: WindowDimensionMetrics): boolean {
+  if (m.isMobile) return false;
+  if (m.outerWidth <= 0 || m.outerHeight <= 0 || m.innerWidth <= 0 || m.innerHeight <= 0) {
+    return false;
+  }
+  const wDiff = m.outerWidth - m.innerWidth;
+  const hDiff = m.outerHeight - m.innerHeight;
+  return wDiff > 220 || hDiff > 260;
+}
+
 export function isEditableElement(target: EventTarget | null): boolean {
   if (!target || typeof target !== 'object') return false;
   const el = target as { tagName?: string; isContentEditable?: boolean };
@@ -110,6 +177,7 @@ export function initAntiDebug(
   }
 
   const cleanups: (() => void)[] = [];
+  const isMobile = isMobileEnvironment();
   let destroyed = false;
   let devtoolsDetected = false;
   let trapRunning = false;
@@ -123,6 +191,14 @@ export function initAntiDebug(
     } catch {
       // ignore CSP restrictions
     }
+  };
+
+  const measureDebuggerPause = (): number => {
+    if (document.visibilityState !== 'visible') return 0;
+    const start = performance.now();
+    triggerDebugger();
+    if (document.visibilityState !== 'visible') return 0;
+    return performance.now() - start;
   };
 
   const emitConsoleFlood = (burst = 1) => {
@@ -244,46 +320,87 @@ export function initAntiDebug(
     cleanups.push(() => window.clearInterval(floodTimer));
   }
 
-  // 5. 窗口内外尺寸差检测（停靠式 DevTools）
-  if (config.detectWindowResize) {
-    const THRESHOLD = 160;
+  // 5. 窗口内外尺寸差检测（仅桌面端停靠式 DevTools；移动端跳过以避免地址栏/底栏/软键盘误报）
+  if (config.detectWindowResize && !isMobile) {
     const checkDimensions = () => {
-      const wDiff = Math.abs(window.outerWidth - window.innerWidth);
-      const hDiff = Math.abs(window.outerHeight - window.innerHeight);
-      if (wDiff > THRESHOLD || hDiff > THRESHOLD) {
-        onDevtoolsDetected();
+      if (document.visibilityState !== 'visible') return;
+      const flagged = shouldFlagWindowDimensionDiff({
+        outerWidth: window.outerWidth,
+        innerWidth: window.innerWidth,
+        outerHeight: window.outerHeight,
+        innerHeight: window.innerHeight,
+        isMobile,
+      });
+      if (flagged) {
+        // 当启用了 debuggerLoop 时，用断点停顿二次复核，彻底消除桌面端缩放（125%/150%）与 Edge 侧栏假阳性
+        if (config.debuggerLoop) {
+          if (measureDebuggerPause() >= 80) {
+            onDevtoolsDetected();
+          }
+        } else {
+          onDevtoolsDetected();
+        }
       } else if (devtoolsDetected) {
         devtoolsDetected = false;
         unmountOverlay();
       }
     };
-    checkDimensions();
+    const warmupTimer = window.setTimeout(checkDimensions, 800);
     window.addEventListener('resize', checkDimensions);
-    const resizeTimer = window.setInterval(checkDimensions, 1000);
+    const resizeTimer = window.setInterval(checkDimensions, 1200);
     cleanups.push(() => {
+      window.clearTimeout(warmupTimer);
       window.removeEventListener('resize', checkDimensions);
       window.clearInterval(resizeTimer);
     });
   }
 
-  // 6. 执行耗时探针（识别独立弹窗 DevTools 触发 debugger 停顿）
-  if (config.detectTimingAnomaly) {
-    const timingTimer = window.setInterval(() => {
-      const start = performance.now();
-      if (config.debuggerLoop) {
-        triggerDebugger();
-      }
-      const elapsed = performance.now() - start;
-      if (elapsed > 120) {
-        onDevtoolsDetected();
-      }
-    }, 900);
-    cleanups.push(() => window.clearInterval(timingTimer));
+  // 6. 执行耗时探针（识别独立窗口 DevTools 或手机 USB 远程调试触发的 debugger 停顿）
+  // 增加首屏预热、后台切屏忽略与连续 2 次命中防抖，避免单次 GC / 渲染卡顿引发假阳性
+  if (config.detectTimingAnomaly && config.debuggerLoop) {
+    let consecutiveHits = 0;
+    let visibilityInterrupted = false;
+    const onVisChange = () => {
+      visibilityInterrupted = true;
+      consecutiveHits = 0;
+    };
+    document.addEventListener('visibilitychange', onVisChange);
+
+    let timingTimer: number | null = null;
+    const startTimer = window.setTimeout(() => {
+      timingTimer = window.setInterval(() => {
+        if (destroyed || document.visibilityState !== 'visible') {
+          consecutiveHits = 0;
+          return;
+        }
+        visibilityInterrupted = false;
+        const elapsed = measureDebuggerPause();
+        if (visibilityInterrupted || document.visibilityState !== 'visible') {
+          consecutiveHits = 0;
+          return;
+        }
+        if (elapsed >= 180) {
+          consecutiveHits += 1;
+          if (consecutiveHits >= 2) {
+            onDevtoolsDetected();
+          }
+        } else {
+          consecutiveHits = 0;
+        }
+      }, 1000);
+    }, 1500);
+
+    cleanups.push(() => {
+      document.removeEventListener('visibilitychange', onVisChange);
+      window.clearTimeout(startTimer);
+      if (timingTimer !== null) window.clearInterval(timingTimer);
+    });
   }
 
-  // 7. Console Getter 探针（Console 打开读取对象属性时立即触发）
-  if (config.detectConsoleGetter) {
+  // 7. Console Getter 探针（仅桌面端启用；移动端 WebView/Edge 原生日志桥接可能自动序列化对象导致误报）
+  if (config.detectConsoleGetter && !isMobile) {
     const probeTimer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
       let triggered = false;
       const probe = new Image();
       Object.defineProperty(probe, 'id', {

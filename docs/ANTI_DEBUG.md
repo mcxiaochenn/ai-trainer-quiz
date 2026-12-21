@@ -30,9 +30,9 @@
 | `disableDevtoolsShortcuts` | `PUBLIC_AD_DISABLE_SHORTCUTS` | `true` | 禁用 `F12`、`Ctrl+Shift+I/J/C/K`、`Ctrl+U`、`Ctrl+S` 及 macOS `Cmd+Option+I/J/C/U` |
 | `debuggerLoop` | `PUBLIC_AD_DEBUGGER_LOOP` | `true` | 检测到 DevTools 打开时进入高频 `Function('debugger')()` 断点死循环 |
 | `consoleFlood` | `PUBLIC_AD_CONSOLE_FLOOD` | `true` | 定时调用 `console.clear()` 并输出彩色警告刷屏，检测到调试器后加速刷屏 |
-| `detectWindowResize` | `PUBLIC_AD_DETECT_RESIZE` | `true` | 监听窗口 `outerWidth - innerWidth` / `outerHeight - innerHeight` 差值（阈值 160px）识别停靠式 DevTools |
-| `detectTimingAnomaly` | `PUBLIC_AD_DETECT_TIMING` | `true` | 周期性测量 `debugger` 语句执行耗时（> 120ms），识别独立窗口式 DevTools |
-| `detectConsoleGetter` | `PUBLIC_AD_DETECT_CONSOLE` | `true` | 通过带自定义 `getter` 的探针对象检测 Console 面板展开/求值行为 |
+| `detectWindowResize` | `PUBLIC_AD_DETECT_RESIZE` | `true` | 监听桌面端窗口 `outer - inner` 有符号差值（宽 > 220px / 高 > 260px，且在启用 `debuggerLoop` 时以断点停顿二次复核，防缩放与侧栏误报）；移动端自动跳过 |
+| `detectTimingAnomaly` | `PUBLIC_AD_DETECT_TIMING` | `true` | 首屏预热 1.5s 后周期性测量 `debugger` 停顿耗时（忽略切屏后台，连续 2 次 `>= 180ms` 才触发），兼容独立窗口 DevTools 与手机 USB 远程调试 |
+| `detectConsoleGetter` | `PUBLIC_AD_DETECT_CONSOLE` | `true` | 仅桌面端启用，通过带自定义 `getter` 的探针对象检测 Console 面板展开/求值行为（移动端自动跳过以防原生日志桥接误报） |
 | `disableSelectionAndCopy` | `PUBLIC_AD_DISABLE_COPY` | `true` | 禁止非输入区的 `selectstart` / `copy` / `cut` / `dragstart`（**自动放行 `<input>`、`<textarea>`、`<select>` 与可编辑区**，不破坏搜索框与错题笔记输入） |
 | `tamperOverlay` | `PUBLIC_AD_TAMPER_OVERLAY` | `true` | 触发调试器检测时在 `document.body` 顶层挂载全屏 Dusklight 毛玻璃警告遮罩，遮蔽题库 DOM |
 
