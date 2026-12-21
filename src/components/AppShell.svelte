@@ -12,6 +12,9 @@
   let showDataModal = $state(false);
   let fileInput = $state<HTMLInputElement | null>(null);
 
+  const buildCommit = typeof __BUILD_COMMIT__ !== 'undefined' ? __BUILD_COMMIT__ : 'local';
+  const buildTime = typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '';
+
   onMount(() => {
     store.hydrate();
   });
@@ -163,6 +166,9 @@
   <footer class="app-footer">
     <span>
       人工智能训练师（三级）刷题工作台 · 原始题库来源开源社区（24 处冲突已勘误统一，答案仅供学习参考）
+    </span>
+    <span class="build-stamp mono">
+      commit <strong>{buildCommit}</strong>{#if buildTime} · built {buildTime}{/if}
     </span>
   </footer>
 </div>
@@ -352,6 +358,20 @@
     text-align: center;
     font-size: 12px;
     color: var(--foreground-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .build-stamp {
+    font-size: 11.5px;
+    opacity: 0.85;
+  }
+
+  .build-stamp strong {
+    color: var(--accent);
+    font-weight: 700;
   }
 
   .modal-mask {

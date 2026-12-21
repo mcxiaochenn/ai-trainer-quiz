@@ -296,7 +296,7 @@
         disabled={isLocked}
         onclick={() => handleJudge(true)}
       >
-        <span class="key-hint mono">T / 1</span>
+        <span class="key-hint mono">T</span>
         <span>✓ 正确</span>
       </button>
       <button
@@ -305,7 +305,7 @@
         disabled={isLocked}
         onclick={() => handleJudge(false)}
       >
-        <span class="key-hint mono">F / 2</span>
+        <span class="key-hint mono">F</span>
         <span>✗ 错误</span>
       </button>
     </div>
@@ -318,7 +318,7 @@
       </p>
     {/if}
     <div class="opt-list">
-      {#each Object.entries(question.options) as [k, v], optIdx}
+      {#each Object.entries(question.options) as [k, v]}
         <button
           type="button"
           class="opt-row {getOptionStateClass(k)}"
@@ -327,9 +327,6 @@
         >
           <span class="opt-letter mono">{k}</span>
           <span class="opt-text"><HighlightText text={v} terms={highlightTerms} /></span>
-          {#if enableShortcuts && optIdx < 5}
-            <span class="opt-num-hint mono" aria-hidden="true">{optIdx + 1}</span>
-          {/if}
         </button>
       {/each}
     </div>
@@ -606,24 +603,6 @@
 
   .opt-text {
     flex: 1;
-  }
-
-  .opt-num-hint {
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 5px;
-    background: var(--surface-card);
-    border: 1px solid var(--glass-border);
-    color: var(--foreground-muted);
-    flex-shrink: 0;
-    margin-top: 2px;
-    opacity: 0.78;
-  }
-
-  @media (max-width: 640px) {
-    .opt-num-hint {
-      display: none;
-    }
   }
 
   .is-selected {
