@@ -10,7 +10,7 @@ tags: [Astro, Svelte, Dusklight, 人工智能训练师, 刷题系统]
 
 面向国家职业技能等级 **「人工智能训练师（三级 / 高级工）」** 理论机考的现代化离线优先 Web 刷题工作台。基于 **Astro 5 + Svelte 5 + TypeScript** 重构，采用与个人博客 [`Dusklight`](https://github.com/mcxiaochenn/Dusklight) 同款的 **OKLCH 青碧色相（`--hue: 170`）与分层磨砂玻璃设计体系**。
 
-> **免责与非商用声明**：本项目基于开源社区整理题库重构与勘误（上游致谢见文末），**答案仅供参考，不代表任何官方考试机构口径**。本项目采用 **MITNC（禁止商用）** 协议开源，严禁倒卖或用于商业培训盈利。
+> **数据与许可说明**：本项目代码采用 **[MIT + NO CLAUDE License (MITNC-1.0)](LICENSE)**（`LicenseRef-MITNC-1.0`）发布；内置题库数据源自开源社区整理包（上游致谢见文末），**答案仅供参考，不代表任何官方考试机构口径**，请尊重上游原资料「免费分享、禁止倒卖」的原始声明。
 
 ---
 
@@ -60,7 +60,7 @@ tags: [Astro, Svelte, Dusklight, 人工智能训练师, 刷题系统]
 │   ├── pages/index.astro                # 静态入口页
 │   └── styles/                          # Dusklight OKLCH Tokens 与磨砂玻璃样式
 ├── tests/                               # Vitest 单元测试
-└── LICENSE                              # MITNC (MIT Non-Commercial) 协议
+└── LICENSE                              # MIT + NO CLAUDE License (MITNC-1.0) 协议
 ```
 
 ---
@@ -108,4 +108,4 @@ pnpm preview
 
 - 原始题库数据整理来源：[`github.com/xxiao1127`](https://github.com/xxiao1127)（免费开源，答案仅供参考，禁止商用或倒卖）。
 - 视觉设计体系：[`mcxiaochenn/Dusklight`](https://github.com/mcxiaochenn/Dusklight)。
-- 许可协议：本项目采用 **MIT Non-Commercial License（MITNC）**，详见 [LICENSE](LICENSE)。允许个人学习、研究与非商业分享修改，**禁止任何形式的商业使用、付费售卖或倒卖**。
+- 许可协议：本项目采用 **MIT + NO CLAUDE License（MITNC-1.0 / `LicenseRef-MITNC-1.0`）**，详见 [LICENSE](LICENSE)。对除 Excluded Party（Anthropic 及其关联实体/产品）以外的所有个人与组织授予完整 MIT 权限；内置题库数据部分仍请遵守上游原始非倒卖声明。

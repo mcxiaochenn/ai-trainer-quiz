@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "license": "MIT-NC",
+  "license": "LicenseRef-MITNC-1.0",
   "packageManager": "pnpm@10.29.3",
   "description": "人工智能训练师三级刷题系统 · Astro 5 + Svelte 5 + Dusklight 毛玻璃重构版",
   "repository": {
