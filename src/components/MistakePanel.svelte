@@ -242,7 +242,7 @@
     </div>
 
     <div class="list-toolbar glass-panel">
-      <div class="chip-group">
+      <div class="chip-group no-scrollbar">
         {#each [
           { v: 'all', l: '全部题型' },
           { v: 'j', l: '判断' },
@@ -680,9 +680,75 @@
     margin-top: 6px;
   }
 
-  @media (max-width: 820px) {
+  @media (max-width: 720px) {
+    .mistakes-wrap,
+    .drill-wrap {
+      gap: 12px;
+    }
     .summary-grid {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .sum-card {
+      padding: 12px 10px;
+      align-items: center;
+      text-align: center;
+      gap: 3px;
+    }
+    .sum-label {
+      font-size: 11.5px;
+      line-height: 1.3;
+    }
+    .sum-num {
+      font-size: 22px;
+    }
+    .sum-sub {
+      display: none;
+    }
+    .rule-card {
+      padding: 13px 14px;
+      gap: 10px;
+    }
+    .list-toolbar {
+      padding: 10px 12px;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .list-toolbar .chip-group {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .list-toolbar .chip-group .chip {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      font-size: 12.5px;
+    }
+    .list-toolbar .btn {
+      width: 100%;
+      min-height: 42px;
+    }
+    .m-card {
+      padding: 13px 14px;
+    }
+    .m-actions .btn {
+      min-height: 34px;
+      padding: 5px 10px;
+    }
+    .ans-time {
+      margin-left: 0;
+    }
+    .drill-bar {
+      padding: 11px 13px;
+    }
+    .drill-meta {
+      padding: 9px 12px;
+      gap: 8px 14px;
+      font-size: 12px;
+    }
+    .drill-nav .btn {
+      min-height: 44px;
     }
   }
 </style>

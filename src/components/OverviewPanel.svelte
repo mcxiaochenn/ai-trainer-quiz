@@ -401,9 +401,65 @@
     }
   }
 
-  @media (max-width: 540px) {
+  @media (max-width: 640px) {
+    .overview {
+      gap: 16px;
+    }
+    .hero {
+      padding: 16px;
+      gap: 16px;
+    }
+    .hero h1 {
+      font-size: 20px;
+    }
+    .hero p {
+      font-size: 13.5px;
+      line-height: 1.65;
+      margin-bottom: 14px;
+    }
+    .hero-cta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .hero-cta .btn {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 10px;
+      font-size: 13px;
+    }
     .hero-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .metric-box {
+      padding: 12px;
+      gap: 4px;
+    }
+    .metric-val {
+      font-size: 20px;
+    }
+    .metric-sub {
+      font-size: 11px;
+    }
+    .section-head h2 {
+      font-size: 17px;
+    }
+    .unit-grid {
       grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .unit-card {
+      padding: 13px 14px;
+      gap: 8px;
+    }
+    .unit-title {
+      min-height: auto;
+      font-size: 14px;
+    }
+    .unit-btns .btn {
+      min-height: 34px;
+      padding: 5px 10px;
     }
   }
 </style>

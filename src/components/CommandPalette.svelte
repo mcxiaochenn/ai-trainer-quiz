@@ -251,8 +251,24 @@
   }
 
   @media (max-width: 640px) {
+    .cmd-backdrop {
+      padding: max(12px, env(safe-area-inset-top)) 10px 16px;
+    }
+    .cmd-modal {
+      max-height: 82dvh;
+      border-radius: var(--radius-lg);
+    }
+    .cmd-top {
+      padding: 12px;
+    }
+    .cmd-input {
+      font-size: 16px;
+    }
     .quick-grid {
       grid-template-columns: 1fr;
+    }
+    .quick-btn {
+      min-height: 46px;
     }
   }
 </style>

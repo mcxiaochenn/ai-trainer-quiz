@@ -119,13 +119,17 @@
 
       const lines = ev.danmaku ?? [];
       if (lines.length > 0) {
+        const isNarrow = typeof window !== 'undefined' && window.innerWidth <= 640;
+        const maxConcurrent = isNarrow ? 42 : MAX_CONCURRENT_DANMAKU;
         const created: DanmakuItem[] = lines.map((text, idx) => {
           const lane = LANE_TOPS[(idx + Math.floor(Math.random() * 3)) % LANE_TOPS.length];
           const jitterTop = lane + (Math.random() * 3.4 - 1.7);
           const isMiddleBand = jitterTop >= 30 && jitterTop <= 66;
           const delayMs = Math.round((idx * 42) + Math.random() * 240);
           const durationMs = Math.round(3300 + Math.random() * 2900);
-          const fontSizePx = Math.round(16 + Math.random() * 11);
+          const fontSizePx = isNarrow
+            ? Math.round(13 + Math.random() * 6)
+            : Math.round(16 + Math.random() * 11);
           const color = DANMAKU_COLORS[Math.floor(Math.random() * DANMAKU_COLORS.length)];
           const opacity = isMiddleBand
             ? Number((0.62 + Math.random() * 0.14).toFixed(2))
@@ -150,7 +154,7 @@
           };
         });
 
-        danmakuList = [...danmakuList, ...created].slice(-MAX_CONCURRENT_DANMAKU);
+        danmakuList = [...danmakuList, ...created].slice(-maxConcurrent);
       }
     });
   });
@@ -510,5 +514,40 @@
     font-size: 12px;
     font-weight: 700;
     box-shadow: 0 6px 20px oklch(0.55 0.25 24 / 0.28);
+  }
+
+  @media (max-width: 768px) {
+    .top-banner {
+      top: calc(64px + env(safe-area-inset-top));
+      width: calc(100vw - 24px);
+      max-width: 440px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .top-banner.is-lv-2 {
+      padding: 11px 15px;
+    }
+
+    .banner-text,
+    .is-lv-2 .banner-text {
+      font-size: 13.5px;
+    }
+
+    .splash-word {
+      font-size: clamp(1.85rem, 9.2vw, 3.2rem);
+      -webkit-text-stroke: 1.5px rgba(255, 255, 255, 0.72);
+      word-break: keep-all;
+    }
+
+    .tilt-counter {
+      left: 12px;
+      bottom: calc(78px + env(safe-area-inset-bottom));
+      font-size: 11px;
+      padding: 5px 10px;
+    }
   }
 </style>

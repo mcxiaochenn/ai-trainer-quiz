@@ -498,9 +498,11 @@
     transition: all var(--duration-fast) var(--ease-material);
   }
 
-  .icon-btn:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  @media (hover: hover) {
+    .icon-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
   }
 
   .icon-btn.is-marked {
@@ -550,10 +552,17 @@
     transition: all var(--duration-fast) var(--ease-material);
   }
 
-  .judge-opt:hover:not(:disabled),
-  .opt-row:hover:not(:disabled) {
-    border-color: var(--accent);
-    background: var(--accent-softer);
+  @media (hover: hover) {
+    .judge-opt:hover:not(:disabled),
+    .opt-row:hover:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--accent-softer);
+    }
+  }
+
+  .judge-opt:active:not(:disabled),
+  .opt-row:active:not(:disabled) {
+    transform: scale(0.985);
   }
 
   .judge-opt:disabled,
@@ -762,10 +771,47 @@
 
   @media (max-width: 640px) {
     .q-card {
-      padding: 16px;
+      padding: 15px 14px;
+      gap: 12px;
+    }
+    .q-head {
+      gap: 8px;
+    }
+    .q-meta {
+      gap: 5px;
+    }
+    .q-meta .badge {
+      font-size: 11px;
+      padding: 2px 7px;
+    }
+    .icon-btn {
+      padding: 5px 10px;
+      min-height: 32px;
     }
     .q-stem {
+      font-size: 15.5px;
+      line-height: 1.68;
+    }
+    .key-hint {
+      display: none;
+    }
+    .judge-opt {
+      min-height: 48px;
+      padding: 12px 14px;
       font-size: 15px;
+    }
+    .opt-row {
+      min-height: 48px;
+      padding: 12px 12px;
+      gap: 10px;
+      font-size: 14.5px;
+    }
+    .submit-multi {
+      width: 100%;
+      min-height: 46px;
+    }
+    .note-editor textarea {
+      font-size: 16px;
     }
   }
 </style>

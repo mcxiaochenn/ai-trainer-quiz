@@ -976,13 +976,64 @@
   @media (max-width: 960px) {
     .mode-grid {
       grid-template-columns: 1fr;
+      gap: 12px;
     }
     .exam-active-grid {
       grid-template-columns: 1fr;
+      gap: 12px;
     }
     .exam-card-rail {
       position: static;
-      max-height: 280px;
+      max-height: 260px;
+    }
+    .rail-dots {
+      grid-template-columns: repeat(auto-fill, minmax(38px, 1fr));
+      gap: 6px;
+    }
+    .r-dot {
+      height: 36px;
+      font-size: 12px;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .mode-card {
+      padding: 16px;
+    }
+    .exam-header {
+      padding: 12px 14px;
+      gap: 10px;
+    }
+    .exam-right {
+      width: 100%;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .exam-nav {
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .exam-nav .btn {
+      min-height: 44px;
+      padding: 9px 12px;
+      font-size: 13px;
+    }
+    .exam-nav .chip {
+      min-height: 38px;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+    .hist-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .hist-right {
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .report-card {
+      padding: 15px;
     }
   }
 </style>

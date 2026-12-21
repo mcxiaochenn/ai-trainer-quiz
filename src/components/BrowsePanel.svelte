@@ -79,7 +79,7 @@
       <span class="mono total-pill">{baseMatched.length}</span>
     </div>
 
-    <div class="index-list">
+    <div class="index-list no-scrollbar">
       <button
         type="button"
         class="idx-item {unitFilter === 'all' ? 'active' : ''}"
@@ -149,7 +149,7 @@
       </div>
 
       <div class="filters-wrap">
-        <div class="chip-group">
+        <div class="chip-group no-scrollbar">
           {#each [
             { v: 'all', l: '全部题型' },
             { v: 'j', l: '判断题' },
@@ -169,7 +169,7 @@
           {/each}
         </div>
 
-        <div class="chip-group">
+        <div class="chip-group no-scrollbar">
           {#each [
             { v: 'all', l: '全部' },
             { v: 'high', l: '世赛高相关 450' },
@@ -443,19 +443,78 @@
   @media (max-width: 900px) {
     .browse-layout {
       grid-template-columns: 1fr;
+      gap: 10px;
     }
     .index-sidebar {
       position: static;
       max-height: none;
     }
+    .sidebar-head {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
     .index-list {
       flex-direction: row;
       overflow-x: auto;
+      padding: 6px 8px;
+      scroll-snap-type: x proximity;
     }
     .idx-item {
       width: auto;
-      min-width: 118px;
+      min-width: 112px;
+      padding: 6px 9px;
       flex-shrink: 0;
+      scroll-snap-align: start;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .search-panel {
+      padding: 12px;
+      gap: 10px;
+    }
+    .search-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+    }
+    .search-box {
+      min-width: 0;
+    }
+    .search-row .btn {
+      width: 100%;
+      min-height: 42px;
+    }
+    .filters-wrap {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .chip-group {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+    .chip-group .chip {
+      flex-shrink: 0;
+      padding: 5px 10px;
+      font-size: 12.5px;
+    }
+    .result-meta {
+      flex-wrap: wrap;
+      gap: 4px 10px;
+      font-size: 12px;
+    }
+    .pager {
+      padding: 10px 12px;
+      gap: 8px;
+    }
+    .pager .btn {
+      min-height: 40px;
+    }
+    .pager-pages {
+      font-size: 12px;
+      text-align: center;
     }
   }
 </style>

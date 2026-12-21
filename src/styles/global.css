@@ -29,6 +29,21 @@ body {
 button, input, textarea, select {
   font: inherit;
   color: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button, a, .chip, input[type='range'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 button {
@@ -88,8 +103,10 @@ button:disabled {
               box-shadow var(--duration-fast) var(--ease-material);
 }
 
-.glass-surface:hover {
-  border-color: var(--glass-border-strong);
+@media (hover: hover) {
+  .glass-surface:hover {
+    border-color: var(--glass-border-strong);
+  }
 }
 
 /* Common Buttons */
@@ -118,9 +135,11 @@ button:disabled {
   box-shadow: 0 6px 18px oklch(from var(--accent) l c h / 0.28), inset 0 1px 0 oklch(1 0 0 / 0.25);
 }
 
-.btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: 0 8px 24px oklch(from var(--accent) l c h / 0.36);
+@media (hover: hover) {
+  .btn-primary:hover:not(:disabled) {
+    filter: brightness(1.06);
+    box-shadow: 0 8px 24px oklch(from var(--accent) l c h / 0.36);
+  }
 }
 
 .btn-glass {
@@ -129,10 +148,12 @@ button:disabled {
   color: var(--foreground);
 }
 
-.btn-glass:hover:not(:disabled) {
-  border-color: var(--accent);
-  color: var(--accent);
-  background: var(--accent-softer);
+@media (hover: hover) {
+  .btn-glass:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-softer);
+  }
 }
 
 .btn-ghost {
@@ -140,9 +161,11 @@ button:disabled {
   padding: 7px 12px;
 }
 
-.btn-ghost:hover:not(:disabled) {
-  color: var(--accent);
-  background: var(--accent-softer);
+@media (hover: hover) {
+  .btn-ghost:hover:not(:disabled) {
+    color: var(--accent);
+    background: var(--accent-softer);
+  }
 }
 
 .btn-danger {
@@ -151,9 +174,11 @@ button:disabled {
   color: var(--semantic-wrong);
 }
 
-.btn-danger:hover:not(:disabled) {
-  background: var(--semantic-wrong);
-  color: #fff;
+@media (hover: hover) {
+  .btn-danger:hover:not(:disabled) {
+    background: var(--semantic-wrong);
+    color: #fff;
+  }
 }
 
 .btn-archive {
@@ -162,9 +187,11 @@ button:disabled {
   color: var(--semantic-archive);
 }
 
-.btn-archive:hover:not(:disabled) {
-  background: var(--semantic-archive);
-  color: #fff;
+@media (hover: hover) {
+  .btn-archive:hover:not(:disabled) {
+    background: var(--semantic-archive);
+    color: #fff;
+  }
 }
 
 .btn-sm {
@@ -258,9 +285,11 @@ button:disabled {
   transition: all var(--duration-fast) var(--ease-material);
 }
 
-.chip:hover {
-  border-color: var(--accent);
-  color: var(--accent);
+@media (hover: hover) {
+  .chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
 }
 
 .chip.active {
@@ -355,4 +384,15 @@ mark.hl {
 
 .is-pressure-shake-extreme {
   animation: pressure-shake-extreme 380ms ease-out;
+}
+
+/* Mobile performance & iOS zoom guard */
+@media (max-width: 900px), (hover: none) {
+  body {
+    background-attachment: scroll;
+  }
+
+  .glass-input {
+    font-size: 16px;
+  }
 }

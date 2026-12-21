@@ -19,6 +19,13 @@
   let statusFilter = $state<'all' | 'unanswered' | 'wrong' | 'bookmarked' | 'errata'>('all');
   let shuffled = $state(false);
   let shuffleSeed = $state(0);
+  let mobileFiltersOpen = $state(false);
+
+  const activeFilterCount = $derived(
+    (typeFilter !== 'all' ? 1 : 0) +
+      (relevanceFilter !== 'all' ? 1 : 0) +
+      (statusFilter !== 'all' ? 1 : 0),
+  );
 
   let currentIdx = $state(0);
   // 本次会话内刚答过的临时展示态（仅保留刚答完的题以便看解析，切换筛选或开启跳过时清空）
@@ -293,7 +300,7 @@
       </button>
     </div>
 
-    <div class="sidebar-list">
+    <div class="sidebar-list no-scrollbar">
       <button
         type="button"
         class="unit-nav-item {selectedUnit === 'all' ? 'active' : ''}"
@@ -334,117 +341,181 @@
 
   <div class="main-col">
     <div class="toolbar glass-panel">
-      <div class="filter-row">
-        <div class="chip-group">
-          {#each [
-            { v: 'all', l: '全部题型' },
-            { v: 'j', l: '判断' },
-            { v: 's', l: '单选' },
-            { v: 'm', l: '多选' },
-          ] as opt}
-            <button
-              type="button"
-              class="chip {typeFilter === opt.v ? 'active' : ''}"
-              onclick={() => {
-                typeFilter = opt.v as 'all' | QuestionType;
-              }}
-            >
-              {opt.l}
-            </button>
-          {/each}
-        </div>
+      <!-- 移动端单行快捷栏（仅 <= 768px 显示）：默认收起低频筛选，首屏直接露出题目 -->
+      <div class="mobile-quickbar no-scrollbar">
+        <button
+          type="button"
+          class="chip {mobileFiltersOpen || activeFilterCount > 0 ? 'active' : ''}"
+          onclick={() => (mobileFiltersOpen = !mobileFiltersOpen)}
+        >
+          🎛 筛选{#if activeFilterCount > 0} ({activeFilterCount}){/if} {mobileFiltersOpen ? '▴' : '▾'}
+        </button>
 
-        <div class="chip-group">
-          {#each [
-            { v: 'all', l: '全部相关度' },
-            { v: 'high', l: '世赛高相关' },
-            { v: 'medium', l: '中相关' },
-          ] as opt}
-            <button
-              type="button"
-              class="chip {relevanceFilter === opt.v ? 'active' : ''}"
-              onclick={() => {
-                relevanceFilter = opt.v as typeof relevanceFilter;
-              }}
-            >
-              {opt.l}
-            </button>
-          {/each}
+        <button
+          type="button"
+          class="chip {shuffled ? 'active' : ''}"
+          onclick={() => {
+            shuffled = !shuffled;
+            shuffleSeed++;
+          }}
+        >
+          🔀 {shuffled ? '乱序中' : '乱序'}
+        </button>
+
+        <button
+          type="button"
+          class="chip {store.data.prefs.skipAnswered ? 'active' : ''}"
+          onclick={toggleSkipAnswered}
+        >
+          ⏭ 跳过已答
+        </button>
+
+        <div class="seg-toggle">
+          <button
+            type="button"
+            class={store.data.prefs.practiceViewMode === 'focus' ? 'active' : ''}
+            onclick={() => {
+              store.updatePrefs({ practiceViewMode: 'focus' });
+              if (store.data.prefs.skipAnswered) {
+                sessionAnswers = {};
+                currentIdx = findInitialQuestionIndex(
+                  filteredIds,
+                  (qid) => store.data.practice[qid] !== undefined,
+                  true,
+                );
+              }
+            }}
+          >
+            单题
+          </button>
+          <button
+            type="button"
+            class={store.data.prefs.practiceViewMode === 'list' ? 'active' : ''}
+            onclick={() => {
+              store.updatePrefs({ practiceViewMode: 'list' });
+              if (store.data.prefs.skipAnswered) {
+                sessionAnswers = {};
+              }
+            }}
+          >
+            列表
+          </button>
         </div>
       </div>
 
-      <div class="filter-row secondary">
-        <div class="chip-group">
-          {#each [
-            { v: 'all', l: '全部状态' },
-            { v: 'unanswered', l: '仅未做' },
-            { v: 'wrong', l: '错题库内' },
-            { v: 'bookmarked', l: '已收藏' },
-            { v: 'errata', l: '已勘误 24' },
-          ] as opt}
-            <button
-              type="button"
-              class="chip {statusFilter === opt.v ? 'active' : ''}"
-              onclick={() => {
-                statusFilter = opt.v as typeof statusFilter;
-              }}
-            >
-              {opt.l}
-            </button>
-          {/each}
+      <div class="filter-drawer {mobileFiltersOpen ? 'is-open' : ''}">
+        <div class="filter-row">
+          <div class="chip-group">
+            {#each [
+              { v: 'all', l: '全部题型' },
+              { v: 'j', l: '判断' },
+              { v: 's', l: '单选' },
+              { v: 'm', l: '多选' },
+            ] as opt}
+              <button
+                type="button"
+                class="chip {typeFilter === opt.v ? 'active' : ''}"
+                onclick={() => {
+                  typeFilter = opt.v as 'all' | QuestionType;
+                }}
+              >
+                {opt.l}
+              </button>
+            {/each}
+          </div>
+
+          <div class="chip-group">
+            {#each [
+              { v: 'all', l: '全部相关度' },
+              { v: 'high', l: '世赛高相关' },
+              { v: 'medium', l: '中相关' },
+            ] as opt}
+              <button
+                type="button"
+                class="chip {relevanceFilter === opt.v ? 'active' : ''}"
+                onclick={() => {
+                  relevanceFilter = opt.v as typeof relevanceFilter;
+                }}
+              >
+                {opt.l}
+              </button>
+            {/each}
+          </div>
         </div>
 
-        <div class="mode-controls">
-          <button
-            type="button"
-            class="chip {shuffled ? 'active' : ''}"
-            onclick={() => {
-              shuffled = !shuffled;
-              shuffleSeed++;
-            }}
-          >
-            🔀 {shuffled ? '乱序中' : '乱序'}
-          </button>
+        <div class="filter-row secondary">
+          <div class="chip-group">
+            {#each [
+              { v: 'all', l: '全部状态' },
+              { v: 'unanswered', l: '仅未做' },
+              { v: 'wrong', l: '错题库内' },
+              { v: 'bookmarked', l: '已收藏' },
+              { v: 'errata', l: '已勘误 24' },
+            ] as opt}
+              <button
+                type="button"
+                class="chip {statusFilter === opt.v ? 'active' : ''}"
+                onclick={() => {
+                  statusFilter = opt.v as typeof statusFilter;
+                }}
+              >
+                {opt.l}
+              </button>
+            {/each}
+          </div>
 
-          <button
-            type="button"
-            class="chip {store.data.prefs.skipAnswered ? 'active' : ''}"
-            onclick={toggleSkipAnswered}
-            title="开启后切单元、点下一题及自动跳题均自动跳过已作答题目（上一题仍可回看）"
-          >
-            ⏭ 跳过已作答
-          </button>
-
-          <div class="seg-toggle">
+          <div class="mode-controls desktop-only-controls">
             <button
               type="button"
-              class={store.data.prefs.practiceViewMode === 'focus' ? 'active' : ''}
+              class="chip {shuffled ? 'active' : ''}"
               onclick={() => {
-                store.updatePrefs({ practiceViewMode: 'focus' });
-                if (store.data.prefs.skipAnswered) {
-                  sessionAnswers = {};
-                  currentIdx = findInitialQuestionIndex(
-                    filteredIds,
-                    (qid) => store.data.practice[qid] !== undefined,
-                    true,
-                  );
-                }
+                shuffled = !shuffled;
+                shuffleSeed++;
               }}
             >
-              单题专注
+              🔀 {shuffled ? '乱序中' : '乱序'}
             </button>
+
             <button
               type="button"
-              class={store.data.prefs.practiceViewMode === 'list' ? 'active' : ''}
-              onclick={() => {
-                store.updatePrefs({ practiceViewMode: 'list' });
-                if (store.data.prefs.skipAnswered) {
-                  sessionAnswers = {};
-                }
-              }}
+              class="chip {store.data.prefs.skipAnswered ? 'active' : ''}"
+              onclick={toggleSkipAnswered}
+              title="开启后切单元、点下一题及自动跳题均自动跳过已作答题目（上一题仍可回看）"
             >
-              列表连刷
+              ⏭ 跳过已作答
             </button>
+
+            <div class="seg-toggle">
+              <button
+                type="button"
+                class={store.data.prefs.practiceViewMode === 'focus' ? 'active' : ''}
+                onclick={() => {
+                  store.updatePrefs({ practiceViewMode: 'focus' });
+                  if (store.data.prefs.skipAnswered) {
+                    sessionAnswers = {};
+                    currentIdx = findInitialQuestionIndex(
+                      filteredIds,
+                      (qid) => store.data.practice[qid] !== undefined,
+                      true,
+                    );
+                  }
+                }}
+              >
+                单题专注
+              </button>
+              <button
+                type="button"
+                class={store.data.prefs.practiceViewMode === 'list' ? 'active' : ''}
+                onclick={() => {
+                  store.updatePrefs({ practiceViewMode: 'list' });
+                  if (store.data.prefs.skipAnswered) {
+                    sessionAnswers = {};
+                  }
+                }}
+              >
+                列表连刷
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -678,6 +749,16 @@
     gap: 10px;
   }
 
+  .mobile-quickbar {
+    display: none;
+  }
+
+  .filter-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
   .filter-row {
     display: flex;
     justify-content: space-between;
@@ -828,23 +909,88 @@
   @media (max-width: 900px) {
     .workspace-grid {
       grid-template-columns: 1fr;
+      gap: 10px;
     }
     .sidebar {
       position: static;
       max-height: none;
     }
+    .sidebar-head {
+      padding: 8px 12px;
+      font-size: 12px;
+    }
     .sidebar-list {
       flex-direction: row;
       overflow-x: auto;
-      padding: 8px;
+      padding: 6px 8px;
+      scroll-snap-type: x proximity;
     }
     .unit-nav-item {
       width: auto;
-      min-width: 128px;
+      min-width: 122px;
+      padding: 6px 9px;
       flex-shrink: 0;
+      scroll-snap-align: start;
     }
     .kbd-tip {
       display: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .toolbar {
+      padding: 9px 10px;
+      gap: 8px;
+    }
+
+    .mobile-quickbar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      flex-wrap: nowrap;
+    }
+
+    .mobile-quickbar .chip,
+    .mobile-quickbar .seg-toggle {
+      flex-shrink: 0;
+    }
+
+    .mobile-quickbar .chip {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      min-height: 34px;
+    }
+
+    .filter-drawer {
+      display: none;
+      padding-top: 8px;
+      border-top: 1px dashed var(--glass-border);
+    }
+
+    .filter-drawer.is-open {
+      display: flex;
+    }
+
+    .desktop-only-controls {
+      display: none;
+    }
+
+    .focus-bar {
+      font-size: 12.5px;
+    }
+
+    .focus-nav {
+      gap: 8px;
+    }
+
+    .focus-nav .btn {
+      min-height: 44px;
+      padding: 10px 14px;
+    }
+
+    .q-dot {
+      height: 36px;
     }
   }
 </style>

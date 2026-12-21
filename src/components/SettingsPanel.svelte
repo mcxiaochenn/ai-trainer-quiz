@@ -232,7 +232,7 @@
     </div>
 
     <div class="setting-list">
-      <div class="setting-row">
+      <div class="setting-row has-switch">
         <div class="setting-copy">
           <strong>答对自动切换下一题</strong>
           <small>单题专注模式下答对后短暂延迟自动前进；答错始终停留以便复盘解析。</small>
@@ -272,7 +272,7 @@
         </div>
       {/if}
 
-      <div class="setting-row">
+      <div class="setting-row has-switch">
         <div class="setting-copy">
           <strong>刷题跳过已作答题目</strong>
           <small>与刷题页工具栏实时同步：切单元、点下一题和列表连刷时自动过滤历史已答题目。</small>
@@ -312,7 +312,7 @@
         </div>
       </div>
 
-      <div class="setting-row">
+      <div class="setting-row has-switch">
         <div class="setting-copy">
           <strong>启用全局答题键盘快捷键</strong>
           <small>支持字母键（T/F、A–E）与数字/小键盘（1=T/A，2=F/B，3=C，4=D，5=E）、Enter 确认、←/→ 切题。</small>
@@ -841,12 +841,16 @@
     padding-top: 0;
   }
 
+  .setting-row.has-switch {
+    flex-wrap: nowrap;
+  }
+
   .setting-copy {
     display: flex;
     flex-direction: column;
     gap: 2px;
     flex: 1;
-    min-width: 220px;
+    min-width: 0;
   }
 
   .setting-copy strong {
@@ -1090,15 +1094,71 @@
   }
 
   @media (max-width: 720px) {
+    .settings-wrap {
+      gap: 14px;
+    }
+    .settings-hero,
+    .settings-card {
+      padding: 15px 14px;
+      gap: 13px;
+    }
+    .settings-hero h1 {
+      font-size: 18px;
+    }
     .slider-ticks {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
     }
-    .detail-grid,
-    .theme-grid {
+    .tick-btn {
+      padding: 9px 6px;
+      min-height: 62px;
+    }
+    .pressure-slider::-webkit-slider-thumb {
+      width: 28px;
+      height: 28px;
+    }
+    .pressure-slider::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+    }
+    .detail-grid {
       grid-template-columns: 1fr;
+    }
+    .pressure-footer {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .switch-row {
+      justify-content: space-between;
+    }
+    .theme-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .theme-card {
+      padding: 11px 8px;
+      align-items: center;
+      text-align: center;
+    }
+    .theme-card small {
+      display: none;
     }
     .data-stats {
       grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .data-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+    .data-actions .btn {
+      width: 100%;
+      min-height: 44px;
+    }
+    .modal-card {
+      max-height: 86dvh;
+      overflow-y: auto;
+      padding: 18px;
     }
   }
 </style>
