@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import { UNITS, UNIT_BY_ID } from '../data/units';
   import { QUESTIONS } from '../lib/bank';
   import {
@@ -11,7 +12,7 @@
   import type { AnswerValue, QuestionType } from '../lib/types';
   import QuestionCard from './QuestionCard.svelte';
 
-  let selectedUnit = $state<number | 'all'>('all');
+  let selectedUnit = $state<number | 'all'>(store.practiceFocusUnit);
   let typeFilter = $state<'all' | QuestionType>('all');
   let relevanceFilter = $state<'all' | 'high' | 'medium' | 'low'>('all');
   let statusFilter = $state<'all' | 'unanswered' | 'wrong' | 'bookmarked' | 'errata'>('all');
@@ -19,7 +20,7 @@
   let shuffleSeed = $state(0);
 
   let currentIdx = $state(0);
-  // 本次会话内刚答过的临时展示态（支持单题点击「再练一次」独立重做，不破坏历史累计统计）
+  // 本次会话内刚答过的临时展示态（仅保留刚答完的题以便看解析，切换筛选或开启跳过时清空）
   let sessionAnswers = $state<Record<string, AnswerValue>>({});
   let retryingIds = $state<Record<string, boolean>>({});
   let autoNextTimer: ReturnType<typeof setTimeout> | null = null;
@@ -29,14 +30,23 @@
     return sessionAnswers[qid] !== undefined || store.data.practice[qid] !== undefined;
   }
 
-  // 响应从仪表盘跳转过来的单元
+  // 仅当外部（如仪表盘）更新 store.practiceFocusUnit 时同步 selectedUnit
   $effect(() => {
-    selectedUnit = store.practiceFocusUnit;
-    currentIdx = 0;
+    const extUnit = store.practiceFocusUnit;
+    if (extUnit !== selectedUnit) {
+      selectedUnit = extUnit;
+    }
+  });
+
+  // 稳定乱序表：仅在 shuffleSeed 变化时重排，避免作答触发列表顺序乱跳
+  const shuffledOrderMap = $derived.by(() => {
+    void shuffleSeed;
+    if (!shuffled) return null;
+    const ids = shuffle(QUESTIONS.map((q) => q.id));
+    return new Map(ids.map((id, i) => [id, i]));
   });
 
   const filteredQuestions = $derived.by(() => {
-    const _seed = shuffleSeed;
     let list = QUESTIONS.filter((q) => {
       if (selectedUnit !== 'all' && q.unitId !== selectedUnit) return false;
       if (typeFilter !== 'all' && q.type !== typeFilter) return false;
@@ -56,9 +66,10 @@
       if (statusFilter === 'errata' && !q.errata) return false;
       return true;
     });
-    if (shuffled) {
-      void _seed;
-      list = shuffle(list);
+    if (shuffledOrderMap) {
+      list = [...list].sort(
+        (a, b) => (shuffledOrderMap.get(a.id) ?? 0) - (shuffledOrderMap.get(b.id) ?? 0),
+      );
     }
     return list;
   });
@@ -69,7 +80,7 @@
     filteredQuestions.filter((q) => !isAnsweredForSkip(q.id)).length,
   );
 
-  // 列表连刷模式：开启「跳过已作答」时隐藏历史已作答，但保留本轮会话刚答过或正在重练的题
+  // 列表连刷模式：开启「跳过已作答」时隐藏已作答题目，仅保留开启后本轮新答的题（方便看解析）
   const listVisibleQuestions = $derived.by(() => {
     if (!store.data.prefs.skipAnswered) return filteredQuestions;
     return filteredQuestions.filter(
@@ -80,20 +91,24 @@
     );
   });
 
-  // 筛选条件（不含答题本身）变化时，若开启跳过已作答则自动落到第一道未作答
-  let filterResetKey = $derived(
-    `${selectedUnit}|${typeFilter}|${relevanceFilter}|${statusFilter}|${shuffled}|${shuffleSeed}`,
+  // 统一重定位：筛选条件变更或 store 完成水合后，按 skipAnswered 定位到第一道未作答
+  const filterResetKey = $derived(
+    `${store.hydrated ? '1' : '0'}|${selectedUnit}|${typeFilter}|${relevanceFilter}|${statusFilter}|${shuffled}|${shuffleSeed}`,
   );
   let lastFilterKey = '';
   $effect(() => {
     const key = filterResetKey;
     if (key !== lastFilterKey) {
       lastFilterKey = key;
-      currentIdx = findInitialQuestionIndex(
-        filteredIds,
-        isAnsweredForSkip,
-        store.data.prefs.skipAnswered,
-      );
+      untrack(() => {
+        sessionAnswers = {};
+        retryingIds = {};
+        currentIdx = findInitialQuestionIndex(
+          filteredIds,
+          (qid) => store.data.practice[qid] !== undefined,
+          store.data.prefs.skipAnswered,
+        );
+      });
     }
   });
 
@@ -150,10 +165,36 @@
   function toggleSkipAnswered() {
     const nextVal = !store.data.prefs.skipAnswered;
     store.updatePrefs({ skipAnswered: nextVal });
-    if (nextVal && store.data.prefs.practiceViewMode === 'focus' && currentQuestion) {
-      if (isAnsweredForSkip(currentQuestion.id)) {
-        advanceToNext(false);
+    if (nextVal) {
+      // 清空本次会话残留，使开启瞬间已作答题目立刻被跳过（单题跳转 + 列表隐藏）
+      sessionAnswers = {};
+      retryingIds = {};
+      if (store.data.prefs.practiceViewMode === 'focus') {
+        if (currentQuestion && store.data.practice[currentQuestion.id] !== undefined) {
+          const res = findNextQuestionIndex(
+            filteredIds,
+            currentIdx,
+            (qid) => store.data.practice[qid] !== undefined,
+            true,
+          );
+          if (res.index >= 0) {
+            currentIdx = res.index;
+            store.notify(`已跳过已作答题目，定位至第 ${res.index + 1} 题`, 'info');
+          } else {
+            store.notify('当前筛选范围内的题目已全部作答 🎉', 'success');
+          }
+        } else {
+          store.notify('已开启「跳过已作答」', 'info');
+        }
+      } else {
+        const skippedCount = filteredQuestions.filter((q) => store.data.practice[q.id] !== undefined).length;
+        store.notify(
+          skippedCount > 0 ? `已跳过 ${skippedCount} 道已作答题目` : '已开启「跳过已作答」',
+          'info',
+        );
       }
+    } else {
+      store.notify('已关闭「跳过已作答」', 'info');
     }
   }
 
@@ -258,7 +299,6 @@
         onclick={() => {
           selectedUnit = 'all';
           store.practiceFocusUnit = 'all';
-          currentIdx = 0;
         }}
       >
         <div class="nav-row">
@@ -275,7 +315,6 @@
           onclick={() => {
             selectedUnit = u.id;
             store.practiceFocusUnit = u.id;
-            currentIdx = 0;
           }}
         >
           <div class="nav-row">
@@ -307,7 +346,6 @@
               class="chip {typeFilter === opt.v ? 'active' : ''}"
               onclick={() => {
                 typeFilter = opt.v as 'all' | QuestionType;
-                currentIdx = 0;
               }}
             >
               {opt.l}
@@ -326,7 +364,6 @@
               class="chip {relevanceFilter === opt.v ? 'active' : ''}"
               onclick={() => {
                 relevanceFilter = opt.v as typeof relevanceFilter;
-                currentIdx = 0;
               }}
             >
               {opt.l}
@@ -349,7 +386,6 @@
               class="chip {statusFilter === opt.v ? 'active' : ''}"
               onclick={() => {
                 statusFilter = opt.v as typeof statusFilter;
-                currentIdx = 0;
               }}
             >
               {opt.l}
@@ -364,7 +400,6 @@
             onclick={() => {
               shuffled = !shuffled;
               shuffleSeed++;
-              currentIdx = 0;
             }}
           >
             🔀 {shuffled ? '乱序中' : '乱序'}
@@ -393,14 +428,29 @@
             <button
               type="button"
               class={store.data.prefs.practiceViewMode === 'focus' ? 'active' : ''}
-              onclick={() => store.updatePrefs({ practiceViewMode: 'focus' })}
+              onclick={() => {
+                store.updatePrefs({ practiceViewMode: 'focus' });
+                if (store.data.prefs.skipAnswered) {
+                  sessionAnswers = {};
+                  currentIdx = findInitialQuestionIndex(
+                    filteredIds,
+                    (qid) => store.data.practice[qid] !== undefined,
+                    true,
+                  );
+                }
+              }}
             >
               单题专注
             </button>
             <button
               type="button"
               class={store.data.prefs.practiceViewMode === 'list' ? 'active' : ''}
-              onclick={() => store.updatePrefs({ practiceViewMode: 'list' })}
+              onclick={() => {
+                store.updatePrefs({ practiceViewMode: 'list' });
+                if (store.data.prefs.skipAnswered) {
+                  sessionAnswers = {};
+                }
+              }}
             >
               列表连刷
             </button>

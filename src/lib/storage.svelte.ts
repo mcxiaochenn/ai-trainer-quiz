@@ -38,8 +38,8 @@ class QuizAppStore {
   practiceFocusUnit = $state<number | 'all'>('all');
   browseJumpQuery = $state<string>('');
   browseJumpUnit = $state<number | 'all'>('all');
+  hydrated = $state(false);
 
-  private hydrated = false;
   private toastSeq = 0;
 
   hydrate() {
