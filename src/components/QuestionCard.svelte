@@ -1,6 +1,11 @@
 <script lang="ts">
   import { UNIT_BY_ID } from '../data/units';
   import { checkAnswer, formatAnswer, formatUserAnswer, getTypeShort } from '../lib/quiz-engine';
+  import {
+    isConfirmKey,
+    isTypingTarget,
+    resolveAnswerShortcut,
+  } from '../lib/shortcuts';
   import { store } from '../lib/storage.svelte';
   import type { AnswerValue, Question } from '../lib/types';
   import HighlightText from './HighlightText.svelte';
@@ -15,6 +20,7 @@
     examIndex?: number;
     examMarked?: boolean;
     surface?: 'glass' | 'light';
+    enableShortcuts?: boolean;
     onAnswer?: (ans: AnswerValue) => void;
     onRetry?: () => void;
     onToggleMark?: () => void;
@@ -30,6 +36,7 @@
     examIndex = undefined,
     examMarked = false,
     surface = 'glass',
+    enableShortcuts = false,
     onAnswer,
     onRetry,
     onToggleMark,
@@ -156,7 +163,33 @@
     store.notify('笔记已保存', 'success');
     showNote = false;
   }
+
+  function onCardKeydown(e: KeyboardEvent) {
+    if (!enableShortcuts || store.commandOpen || isLocked || isTypingTarget(e.target)) return;
+
+    if (question.type === 'm' && mode !== 'exam' && isConfirmKey(e)) {
+      if (multiDraft.length >= 2) {
+        e.preventDefault();
+        handleConfirmMulti();
+      }
+      return;
+    }
+
+    const action = resolveAnswerShortcut(e, question);
+    if (!action) return;
+
+    e.preventDefault();
+    if (action.kind === 'judge') {
+      handleJudge(action.value);
+    } else if (question.type === 'm') {
+      handleToggleMulti(action.letter);
+    } else {
+      handleSingle(action.letter);
+    }
+  }
 </script>
+
+<svelte:window onkeydown={onCardKeydown} />
 
 <article class="q-card {surface === 'glass' ? 'glass-panel' : 'glass-surface'}">
   <header class="q-head">
@@ -263,7 +296,7 @@
         disabled={isLocked}
         onclick={() => handleJudge(true)}
       >
-        <span class="key-hint mono">T</span>
+        <span class="key-hint mono">T / 1</span>
         <span>✓ 正确</span>
       </button>
       <button
@@ -272,7 +305,7 @@
         disabled={isLocked}
         onclick={() => handleJudge(false)}
       >
-        <span class="key-hint mono">F</span>
+        <span class="key-hint mono">F / 2</span>
         <span>✗ 错误</span>
       </button>
     </div>
@@ -280,12 +313,12 @@
     {#if question.type === 'm' && !isLocked}
       <p class="multi-tip">
         {mode === 'exam'
-          ? '多选题：点击选择所有正确项，系统自动保存当前选择'
-          : '多选题：勾选至少 2 项后按 Enter 或点击下方「确认提交」'}
+          ? '多选题：点击或按 A–E / 1–5(含小键盘) 勾选所有正确项，系统自动保存'
+          : '多选题：勾选至少 2 项（支持 A–E 或 1–5 含小键盘）后按 Enter 或点击下方「确认提交」'}
       </p>
     {/if}
     <div class="opt-list">
-      {#each Object.entries(question.options) as [k, v]}
+      {#each Object.entries(question.options) as [k, v], optIdx}
         <button
           type="button"
           class="opt-row {getOptionStateClass(k)}"
@@ -294,6 +327,9 @@
         >
           <span class="opt-letter mono">{k}</span>
           <span class="opt-text"><HighlightText text={v} terms={highlightTerms} /></span>
+          {#if enableShortcuts && optIdx < 5}
+            <span class="opt-num-hint mono" aria-hidden="true">{optIdx + 1}</span>
+          {/if}
         </button>
       {/each}
     </div>
@@ -570,6 +606,24 @@
 
   .opt-text {
     flex: 1;
+  }
+
+  .opt-num-hint {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--surface-card);
+    border: 1px solid var(--glass-border);
+    color: var(--foreground-muted);
+    flex-shrink: 0;
+    margin-top: 2px;
+    opacity: 0.78;
+  }
+
+  @media (max-width: 640px) {
+    .opt-num-hint {
+      display: none;
+    }
   }
 
   .is-selected {

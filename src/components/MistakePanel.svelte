@@ -2,6 +2,7 @@
   import { UNIT_BY_ID } from '../data/units';
   import { QUESTION_BY_ID } from '../lib/bank';
   import { formatAnswer, formatUserAnswer, getTypeShort } from '../lib/quiz-engine';
+  import { isConfirmKey, isTypingTarget } from '../lib/shortcuts';
   import { store } from '../lib/storage.svelte';
   import type { AnswerValue, MistakeRecord, QuestionType } from '../lib/types';
   import QuestionCard from './QuestionCard.svelte';
@@ -76,7 +77,27 @@
   const drillRecord = $derived(
     drillQuestion ? store.data.mistakes[drillQuestion.id] : null,
   );
+
+  function onDrillKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented || store.commandOpen || !practiceIds || !drillQuestion) return;
+    if (isTypingTarget(e.target)) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (practiceIdx > 0) practiceIdx--;
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      if (practiceIdx < practiceIds.length - 1) practiceIdx++;
+    } else if (
+      practiceAnswers[drillQuestion.id] !== undefined &&
+      (isConfirmKey(e) || e.key === ' ')
+    ) {
+      e.preventDefault();
+      if (practiceIdx < practiceIds.length - 1) practiceIdx++;
+    }
+  }
 </script>
+
+<svelte:window onkeydown={onDrillKeydown} />
 
 {#if practiceIds && drillQuestion && drillRecord}
   <section class="drill-wrap">
@@ -125,6 +146,7 @@
     <QuestionCard
       question={drillQuestion}
       mode="mistake"
+      enableShortcuts={true}
       userAnswer={practiceAnswers[drillQuestion.id]}
       revealed={practiceAnswers[drillQuestion.id] !== undefined}
       onAnswer={(ans) => handleDrillAnswer(drillQuestion.id, ans)}

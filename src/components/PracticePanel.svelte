@@ -6,6 +6,7 @@
     findNextQuestionIndex,
     shuffle,
   } from '../lib/quiz-engine';
+  import { isConfirmKey, isTypingTarget } from '../lib/shortcuts';
   import { store } from '../lib/storage.svelte';
   import type { AnswerValue, QuestionType } from '../lib/types';
   import QuestionCard from './QuestionCard.svelte';
@@ -194,11 +195,11 @@
     advanceToNext(false);
   }
 
-  // 键盘快捷键支持（仅在专注单题模式且非输入框聚焦时生效）
+  // 键盘切题快捷键（作答键位 T/F、A–E、1–5 含小键盘由 QuestionCard 统一接管）
   function onKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented) return;
     if (store.commandOpen || store.data.prefs.practiceViewMode !== 'focus') return;
-    const tag = (e.target as HTMLElement | null)?.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (isTypingTarget(e.target)) return;
     if (!currentQuestion) return;
 
     if (e.key === 'ArrowLeft') {
@@ -212,32 +213,9 @@
       return;
     }
 
-    const q = currentQuestion;
-    const revealed = isQuestionRevealed(q.id);
-    if (revealed) {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        next();
-      }
-      return;
-    }
-
-    const upper = e.key.toUpperCase();
-    if (q.type === 'j') {
-      if (upper === 'T' || e.key === '1') {
-        e.preventDefault();
-        handleAnswer(q.id, true);
-      } else if (upper === 'F' || e.key === '2') {
-        e.preventDefault();
-        handleAnswer(q.id, false);
-      }
-    } else if (q.type === 's' && q.options) {
-      const idxMap: Record<string, string> = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E' };
-      const letter = idxMap[e.key] ?? upper;
-      if (q.options[letter]) {
-        e.preventDefault();
-        handleAnswer(q.id, letter);
-      }
+    if (isQuestionRevealed(currentQuestion.id) && (isConfirmKey(e) || e.key === ' ')) {
+      e.preventDefault();
+      next();
     }
   }
 
@@ -456,13 +434,14 @@
           {/if}
         </span>
         <span class="kbd-tip">
-          快捷键：<kbd>T</kbd>/<kbd>F</kbd> 或 <kbd>A–D</kbd> 作答 · <kbd>←</kbd><kbd>→</kbd> 切题 · <kbd>Enter</kbd> {store.data.prefs.skipAnswered ? '下一未答' : '下一题'}
+          快捷键：<kbd>T/F</kbd> 或 <kbd>1/2</kbd> 判断 · <kbd>A–D</kbd> 或 <kbd>1–4</kbd>(含小键盘) 选答 · <kbd>←</kbd><kbd>→</kbd> 切题 · <kbd>Enter</kbd> 确认/{store.data.prefs.skipAnswered ? '下一未答' : '下一题'}
         </span>
       </div>
 
       <QuestionCard
         question={currentQuestion}
         mode="practice"
+        enableShortcuts={true}
         userAnswer={getDisplayedAnswer(currentQuestion.id)}
         revealed={isQuestionRevealed(currentQuestion.id)}
         onAnswer={(ans) => handleAnswer(currentQuestion.id, ans)}

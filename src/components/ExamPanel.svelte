@@ -7,6 +7,7 @@
     findNextQuestionIndex,
     generateStratifiedExam,
   } from '../lib/quiz-engine';
+  import { isTypingTarget } from '../lib/shortcuts';
   import { store } from '../lib/storage.svelte';
   import type { AnswerValue, ExamDraft, ExamRecord } from '../lib/types';
   import QuestionCard from './QuestionCard.svelte';
@@ -274,7 +275,24 @@
       reviewIdx = reviewIndices[0];
     }
   });
+
+  function onExamKeydown(e: KeyboardEvent) {
+    if (e.defaultPrevented || store.commandOpen || !activeDraft || !activeQuestion) return;
+    if (isTypingTarget(e.target)) return;
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (activeDraft.currentIdx > 0) setIdx(activeDraft.currentIdx - 1);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      examNext();
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      toggleMark(activeQuestion.id);
+    }
+  }
 </script>
+
+<svelte:window onkeydown={onExamKeydown} />
 
 {#if activeDraft && activeQuestion}
   <section class="exam-active-grid">
@@ -302,6 +320,7 @@
       <QuestionCard
         question={activeQuestion}
         mode="exam"
+        enableShortcuts={true}
         examIndex={activeDraft.currentIdx}
         userAnswer={activeDraft.answers[activeQuestion.id]}
         examMarked={Boolean(activeDraft.marked[activeQuestion.id])}

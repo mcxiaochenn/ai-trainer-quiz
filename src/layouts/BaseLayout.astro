@@ -37,5 +37,9 @@ const {
   </head>
   <body>
     <slot />
+    <script>
+      import { initAntiDebug, resolveAntiDebugConfig } from '../lib/anti-debug';
+      initAntiDebug(resolveAntiDebugConfig());
+    </script>
   </body>
 </html>
