@@ -1,0 +1,174 @@
+{
+  "version": "2026-12-21",
+  "description": "人工智能训练师三级题库（900题）与官方模拟卷（190题）的 24 处答案/选项冲突修复补丁与口径说明",
+  "patches": {
+    "j-58": {
+      "answer": true,
+      "examRef": "ej#9",
+      "bankOriginal": "正确",
+      "examOriginal": "错误",
+      "reason": "统一采用题库答案「正确」：数据审核平台定义准确，即专门用于数据质量审核与处理的软件工具。"
+    },
+    "j-84": {
+      "answer": true,
+      "examRef": "ej#11",
+      "bankOriginal": "正确",
+      "examOriginal": "错误",
+      "reason": "统一采用题库答案「正确」：符合人工智能训练师三级教材对智能控制功能模块的定性表述。"
+    },
+    "s-42": {
+      "answer": "C",
+      "examRef": "es#2",
+      "bankOriginal": "C（保障公共利益）",
+      "examOriginal": "B（促进知识传播）",
+      "reason": "统一采用题库答案 C（保障公共利益）：知识产权法核心原则强调权利保护与公共利益的平衡。"
+    },
+    "s-19": {
+      "answer": "A",
+      "examRef": "es#11",
+      "bankOriginal": "A（右键任务栏空白区域）",
+      "examOriginal": "C（从开始菜单中选择小工具）",
+      "reason": "统一采用题库答案 A（右键任务栏空白区域）：与题库 Windows 10 办公基础口径保持一致。"
+    },
+    "s-8": {
+      "answer": "D",
+      "examRef": "es#18",
+      "bankOriginal": "D（个人与工作职责）",
+      "examOriginal": "A（个人与集体）",
+      "reason": "统一采用题库答案 D（个人与工作职责）：职业道德重点调节个人与集体、社会、他人三类社会关系。"
+    },
+    "s-291": {
+      "answer": "C",
+      "examRef": "es#21",
+      "bankOriginal": "C（可以提高学生的实践能力）",
+      "examOriginal": "A（需要大量时间准备案例）",
+      "reason": "统一采用题库答案 C（可以提高学生的实践能力）：正向考查案例分析法的核心教学价值。"
+    },
+    "s-287": {
+      "answer": "D",
+      "examRef": "es#23",
+      "bankOriginal": "D（简单图表）",
+      "examOriginal": "B（多种字体）",
+      "reason": "统一采用题库答案 D（简单图表）：讲义排版应保持字体克制统一，并用简洁图表增强信息传达。"
+    },
+    "s-294": {
+      "answer": "A",
+      "examRef": "es#26",
+      "bankOriginal": "A（数据清洗）",
+      "examOriginal": "D（数据计算）",
+      "reason": "统一采用题库答案 A（数据清洗）：遵循原题库口径（注：工程实践中若清洗规则不当也可能误删数据，需谨慎配置）。"
+    },
+    "s-74": {
+      "answer": "B",
+      "examRef": "es#27",
+      "bankOriginal": "B（实施自动化工具）",
+      "examOriginal": "C（简化决策流程）",
+      "reason": "统一采用题库答案 B（实施自动化工具）：自动化可直接消除手工流转与等待延误（C 亦有一定优化作用）。"
+    },
+    "s-64": {
+      "answer": "D",
+      "examRef": "es#28",
+      "bankOriginal": "D（减少抓取深度）",
+      "examOriginal": "A（设置合理的抓取间隔）",
+      "reason": "统一采用题库答案 D（减少抓取深度）：合理抓取间隔有助于防封禁并保障数据完整，减少抓取深度只会遗漏数据。"
+    },
+    "s-82": {
+      "answer": "C",
+      "examRef": "es#38",
+      "bankOriginal": "C（数据分析）",
+      "examOriginal": "A（数据收集）",
+      "reason": "统一采用题库答案 C（数据分析）：与同模块判断题 j-82（自动数据处理挖掘稳定准确的分析结果）表述一致。"
+    },
+    "s-61": {
+      "answer": "A",
+      "examRef": "es#42",
+      "bankOriginal": "A（爬虫）",
+      "examOriginal": "B（访谈）",
+      "reason": "统一采用题库答案 A（爬虫）：网络数据采集优先使用自动化爬虫，原模拟卷标 B（访谈）为明显错答。"
+    },
+    "s-137": {
+      "answer": "B",
+      "examRef": "es#59",
+      "bankOriginal": "B（减少数据的冗余）",
+      "examOriginal": "D（保护数据的隐私）",
+      "reason": "统一采用题库答案 B（减少数据的冗余）：数据白化旨在去除特征相关性并归一化方差，原模拟卷标 D（保护隐私）明显错误。"
+    },
+    "s-182": {
+      "answer": "B",
+      "examRef": "es#68",
+      "bankOriginal": "B（关注数据的代表性）",
+      "examOriginal": "C（评估算法的公平性）",
+      "reason": "统一采用题库答案 B（关注数据的代表性）：立足数据多样性与代表性层面（算法公平性亦为重要维度）。"
+    },
+    "s-144": {
+      "answer": "B",
+      "examRef": "es#71",
+      "bankOriginal": "B（收集）",
+      "examOriginal": "A（创建）",
+      "reason": "统一采用题库答案 B（收集）：数据全生命周期可追溯流程通常以数据收集为起点。"
+    },
+    "s-165": {
+      "answer": "C",
+      "examRef": "es#85",
+      "bankOriginal": "C（Jenkins）",
+      "examOriginal": "D（Spinnaker）",
+      "reason": "统一采用题库答案 C（Jenkins）：教材通用 CI/CD 自动化部署工具口径（工程上 Spinnaker 亦可用于持续交付）。"
+    },
+    "s-188": {
+      "answer": "B",
+      "examRef": "es#89",
+      "bankOriginal": "B（日志记录）",
+      "examOriginal": "D（调试器）",
+      "reason": "统一采用题库答案 B（日志记录）：程序在生产运行期发生异常时主要依靠日志记录回溯异常堆栈（本地排错常用调试器）。"
+    },
+    "s-252": {
+      "answer": "B",
+      "examRef": "es#119",
+      "bankOriginal": "B（处理来自输入设备的信号并将其转换为输出设备可显示的信息）",
+      "examOriginal": "A（接收用户输入并转换为机器可识别的信号）",
+      "reason": "统一采用题库答案 B：接收用户输入并转码属于输入设备职责，控制器负责处理信号并驱动输出。"
+    },
+    "s-239": {
+      "answer": "B",
+      "examRef": "es#123",
+      "bankOriginal": "A（可用性）",
+      "examOriginal": "B（实用性）",
+      "reason": "修正为模拟卷答案 B（实用性）：在 UX 蜂巢模型中，Useful（实用性）强调满足用户需求并解决实际问题，Usable（可用性）侧重易学易用。"
+    },
+    "s-233": {
+      "answer": "D",
+      "examRef": "es#128",
+      "bankOriginal": "D（通过数据分析工具验证数据）",
+      "examOriginal": "D（选项文本缺失）",
+      "reason": "修复原模拟卷 es#128 缺少 D 选项文本的缺陷，统一补全为「D. 通过数据分析工具验证数据」。"
+    },
+    "s-248": {
+      "answer": "D",
+      "examRef": "es#139",
+      "bankOriginal": "D（实施严格的版本控制）",
+      "examOriginal": "A（制定详细的维护计划）",
+      "reason": "统一采用题库答案 D（实施严格的版本控制）：版本控制与可回滚机制是软件维护升级保障质量的底线。"
+    },
+    "m-41": {
+      "answer": ["A", "B"],
+      "examRef": "em#1",
+      "bankOriginal": "A、B",
+      "examOriginal": "A、B、C",
+      "reason": "统一采用题库答案 A、B：依《劳动合同法》第 26 条，违反法律强制规定（A）及免除用人单位法定社保责任（B）无效；缺少必备条款（C）属责令补正而非当然无效。"
+    },
+    "m-298": {
+      "answer": ["A", "B", "C"],
+      "examRef": "em#3",
+      "bankOriginal": "A、B、C",
+      "examOriginal": "A、B",
+      "reason": "统一采用题库答案 A、B、C：统一培训资料、定期考核与引入自动化辅助标注工具均能有效拉齐标注人员水平。"
+    },
+    "m-274": {
+      "answer": ["A", "B", "C", "E"],
+      "examRef": "em#10",
+      "bankOriginal": "A、B、C、E",
+      "examOriginal": "A、B、C",
+      "reason": "统一采用题库答案 A、B、C、E：使用情境分析需综合考虑用户行为模式、使用频率、反馈信息与所处网络环境。"
+    }
+  }
+}

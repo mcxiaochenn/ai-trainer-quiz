@@ -1,0 +1,61 @@
+name: Build & Deploy Pages Tree
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: deploy-pages-tree
+  cancel-in-progress: true
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run unit tests
+        run: pnpm test
+
+      - name: Run Astro & TypeScript check
+        run: pnpm check
+
+      - name: Build static site
+        run: pnpm build
+
+      - name: Publish dist/ to pages branch (orphan pages tree)
+        run: |
+          set -euo pipefail
+          SOURCE_SHA="${GITHUB_SHA::7}"
+          BUILD_TIME="$(date -u +'%Y-%m-%d %H:%M:%S UTC')"
+          REPO_URL="https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+
+          touch dist/.nojekyll
+
+          cd dist
+          git init -b pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "deploy: build from ${SOURCE_SHA} (${BUILD_TIME})"
+          git push --force "${REPO_URL}" pages:pages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

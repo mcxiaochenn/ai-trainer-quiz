@@ -1,0 +1,32 @@
+{
+  "name": "ai-trainer-quiz",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT-NC",
+  "packageManager": "pnpm@10.29.3",
+  "description": "人工智能训练师三级刷题系统 · Astro 5 + Svelte 5 + Dusklight 毛玻璃重构版",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mcxiaochenn/ai-trainer-quiz.git"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "@astrojs/svelte": "^7.0.8",
+    "astro": "^5.7.0",
+    "svelte": "^5.25.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "svelte-check": "^4.1.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.1.0"
+  }
+}

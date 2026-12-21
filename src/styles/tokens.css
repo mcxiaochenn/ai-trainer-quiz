@@ -1,0 +1,214 @@
+/*
+ * Dusklight Design Tokens — 博客 (blog.mcxiaochen.top) 同款配色与分层磨砂玻璃体系
+ * 单一色相 --hue: 170 驱动全站浅色 / 暗色表面、文字、主色与磨砂玻璃材质。
+ */
+:root {
+  color-scheme: light;
+
+  /* ── Single-hue identity (blog.mcxiaochen.top 同款青碧色相) ── */
+  --hue: 170;
+
+  /* ── Typography ── */
+  --font-sans: 'ChillRoundFRegular', 'HarmonyOS Sans SC', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+  --font-sans-bold: 'ChillRoundFBold', 'ChillRoundFRegular', 'HarmonyOS Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'MapleMono-CN-Regular', 'Maple Mono CN', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* ── Layout ── */
+  --container-max: 1280px;
+  --header-height: 64px;
+  --sidebar-width: 268px;
+
+  /* ── Spacing ── */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+
+  /* ── Radii (Dusklight Apple-aligned geometric rounding) ── */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 22px;
+  --radius-xl: 28px;
+  --radius-full: 9999px;
+
+  /* ── Motion ── */
+  --duration-instant: 100ms;
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --ease-material: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+
+  /* ── Surfaces (Light Mode — tinted with --hue: 170) ── */
+  --surface-0: oklch(0.96 0.012 var(--hue));
+  --surface-1: oklch(0.98 0.008 var(--hue));
+  --surface-2: oklch(0.945 0.015 var(--hue));
+  --surface-3: oklch(0.92 0.018 var(--hue));
+
+  --bg-base: var(--surface-0);
+  --bg-ambient-1: oklch(0.84 0.09 var(--hue) / 0.34);
+  --bg-ambient-2: oklch(0.87 0.08 calc(var(--hue) + 32) / 0.26);
+  --bg-ambient-3: oklch(0.89 0.07 calc(var(--hue) - 24) / 0.24);
+
+  /* ── Text Hierarchy ── */
+  --foreground: oklch(0.18 0.015 var(--hue));
+  --foreground-secondary: oklch(0.42 0.020 var(--hue));
+  --foreground-muted: oklch(0.52 0.015 var(--hue));
+
+  /* ── Accent (Dusklight --hue: 170) ── */
+  --accent: oklch(0.55 0.16 var(--hue));
+  --accent-dim: oklch(0.45 0.12 var(--hue));
+  --accent-bright: oklch(0.65 0.18 var(--hue));
+  --accent-strong: var(--accent-dim);
+  --accent-subtle: oklch(0.55 0.16 var(--hue) / 0.10);
+  --accent-soft: oklch(0.55 0.16 var(--hue) / 0.12);
+  --accent-softer: oklch(0.55 0.16 var(--hue) / 0.07);
+  --accent-2: oklch(0.58 0.15 calc(var(--hue) + 26));
+
+  /* ── Borders ── */
+  --border: oklch(0.90 0.008 var(--hue));
+  --border-subtle: oklch(0.93 0.005 var(--hue));
+
+  /* ── Shadows ── */
+  --shadow-sm: 0 1px 2px oklch(0.18 0.015 var(--hue) / 0.05);
+  --shadow-md: 0 4px 12px oklch(0.18 0.015 var(--hue) / 0.08);
+  --shadow-lg: 0 8px 24px oklch(0.18 0.015 var(--hue) / 0.12);
+  --shadow-xl: 0 16px 48px oklch(0.18 0.015 var(--hue) / 0.16);
+
+  /* ── Glass (Dusklight Vibrant Frosted Glass Material System) ── */
+  --glass-bg: oklch(0.98 0.006 var(--hue) / 0.55);
+  --glass-dropdown-bg: oklch(0.98 0.006 var(--hue) / 0.78);
+  --glass-bg-elevated: var(--glass-dropdown-bg);
+  --glass-bg-subtle: oklch(0.98 0.006 var(--hue) / 0.45);
+  --glass-border: oklch(0.90 0.010 var(--hue) / 0.35);
+  --glass-border-strong: oklch(0.78 0.025 var(--hue) / 0.45);
+  --glass-highlight: inset 0 0.5px 0 oklch(1 0 0 / 0.5);
+  --glass-blur: 8px;
+  --glass-blur-md: 16px;
+  --glass-blur-lg: 20px;
+  --glass-saturation: 180%;
+  --glass-brightness: 1.0;
+  --glass-hover-shadow: 0 8px 12px -3px oklch(from var(--accent) l c h / 0.16);
+
+  /* ── Lightweight Surface for long list rows ── */
+  --surface-card: oklch(0.98 0.008 var(--hue) / 0.85);
+  --surface-subtle: oklch(0.945 0.015 var(--hue) / 0.72);
+  --surface-hover: oklch(0.96 0.012 var(--hue) / 0.94);
+
+  /* ── Semantic Tokens (aligned with Dusklight --success/--danger/--warning) ── */
+  --danger: oklch(0.65 0.20 25);
+  --success: oklch(0.70 0.18 155);
+  --warning: oklch(0.75 0.16 85);
+
+  --semantic-correct: oklch(0.54 0.16 155);
+  --semantic-correct-bg: oklch(0.70 0.18 155 / 0.13);
+  --semantic-correct-border: oklch(0.58 0.16 155 / 0.36);
+
+  --semantic-wrong: oklch(0.58 0.20 25);
+  --semantic-wrong-bg: oklch(0.65 0.20 25 / 0.11);
+  --semantic-wrong-border: oklch(0.60 0.20 25 / 0.36);
+
+  --semantic-warn: oklch(0.60 0.15 78);
+  --semantic-warn-bg: oklch(0.75 0.16 85 / 0.15);
+  --semantic-warn-border: oklch(0.68 0.16 82 / 0.38);
+
+  --semantic-archive: oklch(0.52 0.14 calc(var(--hue) + 52));
+  --semantic-archive-bg: oklch(0.56 0.14 calc(var(--hue) + 52) / 0.12);
+  --semantic-archive-border: oklch(0.56 0.14 calc(var(--hue) + 52) / 0.35);
+}
+
+/* ═══════════════════════════════════════════════════════
+   DARK MODE — 博客同款深色炭灰冷灰磨砂玻璃 + --hue: 170 翡翠青主色
+   ═══════════════════════════════════════════════════════ */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --surface-0: oklch(0.14 0.012 var(--hue));
+  --surface-1: oklch(0.18 0.014 var(--hue));
+  --surface-2: oklch(0.21 0.016 var(--hue));
+  --surface-3: oklch(0.24 0.018 var(--hue));
+
+  --bg-base: var(--surface-0);
+  --bg-ambient-1: oklch(0.42 0.12 var(--hue) / 0.26);
+  --bg-ambient-2: oklch(0.38 0.10 calc(var(--hue) + 38) / 0.20);
+  --bg-ambient-3: oklch(0.36 0.09 calc(var(--hue) - 22) / 0.18);
+
+  /* Text */
+  --foreground: oklch(0.93 0.008 var(--hue));
+  --foreground-secondary: oklch(0.70 0.015 var(--hue));
+  --foreground-muted: oklch(0.50 0.012 var(--hue));
+
+  /* Accent */
+  --accent: oklch(0.72 0.14 var(--hue));
+  --accent-dim: oklch(0.60 0.10 var(--hue));
+  --accent-bright: oklch(0.82 0.16 var(--hue));
+  --accent-strong: var(--accent-bright);
+  --accent-subtle: oklch(0.72 0.14 var(--hue) / 0.12);
+  --accent-soft: oklch(0.72 0.14 var(--hue) / 0.16);
+  --accent-softer: oklch(0.72 0.14 var(--hue) / 0.08);
+  --accent-2: oklch(0.74 0.14 calc(var(--hue) + 26));
+
+  /* Borders */
+  --border: oklch(0.25 0.015 var(--hue));
+  --border-subtle: oklch(0.20 0.012 var(--hue));
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px oklch(0.00 0.00 var(--hue) / 0.2);
+  --shadow-md: 0 4px 12px oklch(0.00 0.00 var(--hue) / 0.3);
+  --shadow-lg: 0 8px 24px oklch(0.00 0.00 var(--hue) / 0.4);
+  --shadow-xl: 0 16px 48px oklch(0.00 0.00 var(--hue) / 0.5);
+
+  /* Glass — Mo's Notebook / Dusklight 60% charcoal + 1px #42444a cool gray border */
+  --glass-bg: #1e1e1e99;
+  --glass-dropdown-bg: #1e1e1eb8;
+  --glass-bg-elevated: var(--glass-dropdown-bg);
+  --glass-bg-subtle: #1e1e1e7a;
+  --glass-border: #42444a;
+  --glass-border-strong: oklch(0.72 0.14 var(--hue) / 0.40);
+  --glass-highlight: inset 0 0.5px 0 oklch(1 0 0 / 0.08);
+  --glass-hover-shadow: 0 8px 12px -3px oklch(from var(--accent) l c h / 0.18);
+
+  /* Lightweight Surface */
+  --surface-card: oklch(0.18 0.014 var(--hue) / 0.85);
+  --surface-subtle: oklch(0.21 0.016 var(--hue) / 0.72);
+  --surface-hover: oklch(0.24 0.018 var(--hue) / 0.92);
+
+  /* Semantics */
+  --semantic-correct: oklch(0.74 0.16 155);
+  --semantic-correct-bg: oklch(0.70 0.18 155 / 0.15);
+  --semantic-correct-border: oklch(0.74 0.16 155 / 0.42);
+
+  --semantic-wrong: oklch(0.71 0.19 25);
+  --semantic-wrong-bg: oklch(0.65 0.20 25 / 0.16);
+  --semantic-wrong-border: oklch(0.71 0.19 25 / 0.44);
+
+  --semantic-warn: oklch(0.78 0.15 85);
+  --semantic-warn-bg: oklch(0.75 0.16 85 / 0.16);
+  --semantic-warn-border: oklch(0.78 0.15 85 / 0.42);
+
+  --semantic-archive: oklch(0.75 0.13 calc(var(--hue) + 52));
+  --semantic-archive-bg: oklch(0.72 0.13 calc(var(--hue) + 52) / 0.16);
+  --semantic-archive-border: oklch(0.75 0.13 calc(var(--hue) + 52) / 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-panel,
+  .glass-panel-elevated {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    background: var(--surface-1) !important;
+    border: 1px solid var(--border) !important;
+  }
+}
