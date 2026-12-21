@@ -1,12 +1,9 @@
----
-title: 人工智能训练师三级刷题系统（Astro + Dusklight）
-status: evergreen
-created: 2026-12-21
-updated: 2026-12-21
-tags: [Astro, Svelte, Dusklight, 人工智能训练师, 刷题系统]
----
-
 # 人工智能训练师三级刷题系统 · Dusklight
+
+[![Build & Deploy Pages Tree](https://github.com/mcxiaochenn/ai-trainer-quiz/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/mcxiaochenn/ai-trainer-quiz/actions/workflows/deploy-pages.yml)
+![Astro 5](https://img.shields.io/badge/Astro-5-BC52EE?logo=astro&logoColor=white)
+![Svelte 5](https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-0d9488)](LICENSE)
 
 面向国家职业技能等级 **「人工智能训练师（三级 / 高级工）」** 理论机考的现代化离线优先 Web 刷题工作台。基于 **Astro 5 + Svelte 5 + TypeScript** 重构，采用与个人博客 [`Dusklight`](https://github.com/mcxiaochenn/Dusklight) 同款的 **OKLCH 青碧色相（`--hue: 170`）与分层磨砂玻璃设计体系**。
 
