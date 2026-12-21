@@ -5,6 +5,7 @@
   import { isConfirmKey, isTypingTarget } from '../lib/shortcuts';
   import { store } from '../lib/storage.svelte';
   import type { AnswerValue, MistakeRecord, QuestionType } from '../lib/types';
+  import ExtremeCountdownBar from './ExtremeCountdownBar.svelte';
   import QuestionCard from './QuestionCard.svelte';
 
   let scope = $state<'active' | 'archived' | 'all'>('active');
@@ -79,7 +80,7 @@
   );
 
   function onDrillKeydown(e: KeyboardEvent) {
-    if (e.defaultPrevented || store.commandOpen || !practiceIds || !drillQuestion) return;
+    if (e.defaultPrevented || !store.data.prefs.shortcutsEnabled || store.commandOpen || !practiceIds || !drillQuestion) return;
     if (isTypingTarget(e.target)) return;
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
@@ -142,6 +143,15 @@
         </span>
       {/if}
     </div>
+
+    {#if store.data.prefs.pressureLevel === 3}
+      <ExtremeCountdownBar
+        active={practiceAnswers[drillQuestion.id] === undefined}
+        questionKey={`mistake:${drillQuestion.id}:${practiceIdx}`}
+        paused={store.commandOpen}
+        onTimeout={(ms) => store.triggerPressureTimeout(ms)}
+      />
+    {/if}
 
     <QuestionCard
       question={drillQuestion}
@@ -213,29 +223,22 @@
       <div class="rule-copy">
         <h3>🗂️ 错题永久沉淀规则</h3>
         <p>
-          <strong>做对绝不直接删除！</strong>当待攻克错题连续答对达到设定阈值（或你手动点击「归档沉淀」）时，自动转入
-          <strong>「已归档沉淀」</strong>永久留存，作为你的个人易错知识资产；若后续刷题或模考再次答错，会自动回流待攻克并标记复发次数。只有你手动点击「永久删除」并确认才会物理移除。
+          <strong>做对绝不直接删除！</strong>待攻克错题连对达标或手动归档后自动转入
+          <strong>「已归档沉淀」</strong>永久留存；后续复错自动回流待攻克。当前自动归档阈值：
+          <strong class="mono">
+            {store.data.prefs.autoArchiveThreshold === 0
+              ? '仅手动归档'
+              : `连对 ${store.data.prefs.autoArchiveThreshold} 次`}
+          </strong>
         </p>
       </div>
-      <div class="rule-controls">
-        <span class="ctrl-label">自动转入「已归档沉淀」阈值：</span>
-        <div class="chip-group">
-          {#each [
-            { v: 0, l: '仅手动归档' },
-            { v: 1, l: '答对 1 次归档' },
-            { v: 2, l: '连对 2 次归档' },
-            { v: 3, l: '连对 3 次归档' },
-          ] as opt}
-            <button
-              type="button"
-              class="chip {store.data.prefs.autoArchiveThreshold === opt.v ? 'active' : ''}"
-              onclick={() => store.updatePrefs({ autoArchiveThreshold: opt.v })}
-            >
-              {opt.l}
-            </button>
-          {/each}
-        </div>
-      </div>
+      <button
+        type="button"
+        class="btn btn-glass btn-xs"
+        onclick={() => (store.activeTab = 'settings')}
+      >
+        ⚙️ 去设置调整阈值
+      </button>
     </div>
 
     <div class="list-toolbar glass-panel">
@@ -470,36 +473,28 @@
   }
 
   .rule-card {
-    padding: 18px 20px;
+    padding: 16px 20px;
     display: flex;
-    flex-direction: column;
-    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .rule-copy {
+    flex: 1;
+    min-width: 240px;
   }
 
   .rule-copy h3 {
-    font-size: 15px;
-    margin-bottom: 4px;
+    font-size: 14.5px;
+    margin-bottom: 3px;
   }
 
   .rule-copy p {
-    font-size: 13.5px;
+    font-size: 13px;
     color: var(--foreground-secondary);
-    line-height: 1.7;
-  }
-
-  .rule-controls {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding-top: 10px;
-    border-top: 1px dashed var(--glass-border);
-  }
-
-  .ctrl-label {
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--foreground-secondary);
+    line-height: 1.65;
   }
 
   .list-toolbar {

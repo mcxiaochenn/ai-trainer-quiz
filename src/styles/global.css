@@ -329,3 +329,30 @@ mark.hl {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent);
 }
+
+/* Pressure Mode Viewport Shake */
+@keyframes pressure-shake-heavy {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  20% { transform: translate3d(-4px, 0, 0); }
+  40% { transform: translate3d(4px, 0, 0); }
+  60% { transform: translate3d(-3px, 0, 0); }
+  80% { transform: translate3d(2px, 0, 0); }
+}
+
+@keyframes pressure-shake-extreme {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  12% { transform: translate3d(-6px, -2px, 0); }
+  25% { transform: translate3d(6px, 2px, 0); }
+  37% { transform: translate3d(-5px, 2px, 0); }
+  50% { transform: translate3d(5px, -2px, 0); }
+  65% { transform: translate3d(-4px, 1px, 0); }
+  80% { transform: translate3d(3px, -1px, 0); }
+}
+
+.is-pressure-shake-heavy {
+  animation: pressure-shake-heavy 280ms ease-out;
+}
+
+.is-pressure-shake-extreme {
+  animation: pressure-shake-extreme 380ms ease-out;
+}

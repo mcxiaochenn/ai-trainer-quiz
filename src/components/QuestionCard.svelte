@@ -165,7 +165,15 @@
   }
 
   function onCardKeydown(e: KeyboardEvent) {
-    if (!enableShortcuts || store.commandOpen || isLocked || isTypingTarget(e.target)) return;
+    if (
+      !enableShortcuts ||
+      !store.data.prefs.shortcutsEnabled ||
+      store.commandOpen ||
+      isLocked ||
+      isTypingTarget(e.target)
+    ) {
+      return;
+    }
 
     if (question.type === 'm' && mode !== 'exam' && isConfirmKey(e)) {
       if (multiDraft.length >= 2) {

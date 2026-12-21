@@ -104,6 +104,8 @@ export interface ExamDraft {
   currentIdx: number;
 }
 
+export type PressureLevel = 0 | 1 | 2 | 3;
+
 export interface UserPreferences {
   theme: 'system' | 'light' | 'dark';
   autoArchiveThreshold: number; // 0 = 仅手动归档；1/2/3 = 错题重练连续答对 N 次自动转为已归档沉淀（永不自动删除）
@@ -111,6 +113,9 @@ export interface UserPreferences {
   autoNextDelayMs: number;
   practiceViewMode: 'focus' | 'list';
   skipAnswered: boolean; // 刷题时跳过已作答题目
+  shortcutsEnabled: boolean; // 全局答题键盘快捷键总开关
+  pressureLevel: PressureLevel; // 0 关闭 / 1 轻度 / 2 重度 / 3 往死里
+  pressureSoundEnabled: boolean; // 压力模式 Web Audio 合成音效开关
 }
 
 export interface PersistedState {
@@ -124,4 +129,4 @@ export interface PersistedState {
   prefs: UserPreferences;
 }
 
-export type NavTab = 'overview' | 'practice' | 'browse' | 'exam' | 'mistakes';
+export type NavTab = 'overview' | 'practice' | 'browse' | 'exam' | 'mistakes' | 'settings';

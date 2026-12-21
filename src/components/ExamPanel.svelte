@@ -277,7 +277,15 @@
   });
 
   function onExamKeydown(e: KeyboardEvent) {
-    if (e.defaultPrevented || store.commandOpen || !activeDraft || !activeQuestion) return;
+    if (
+      e.defaultPrevented ||
+      !store.data.prefs.shortcutsEnabled ||
+      store.commandOpen ||
+      !activeDraft ||
+      !activeQuestion
+    ) {
+      return;
+    }
     if (isTypingTarget(e.target)) return;
     if (e.key === 'ArrowLeft') {
       e.preventDefault();

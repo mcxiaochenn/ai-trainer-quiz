@@ -8,6 +8,8 @@ import {
   restoreMistakeManual,
   updateMistakeNote,
 } from './mistake-engine';
+import { playPressureSound } from './pressure-audio';
+import { PressureEngine, type PressureDispatch } from './pressure-engine';
 import { checkAnswer } from './quiz-engine';
 import { createEmptyState, normalizeLoadedState } from './save-migration';
 import type {
@@ -16,6 +18,7 @@ import type {
   ExamRecord,
   NavTab,
   PersistedState,
+  PressureLevel,
   UserPreferences,
 } from './types';
 
@@ -40,7 +43,14 @@ class QuizAppStore {
   browseJumpUnit = $state<number | 'all'>('all');
   hydrated = $state(false);
 
+  // 压力模式运行时状态（不持久化，随页面会话重置）
+  pressureEvent = $state<PressureDispatch | null>(null);
+  pressureTiltCount = $state(0);
+  pressureShakeClass = $state<'none' | 'heavy' | 'extreme'>('none');
+
   private toastSeq = 0;
+  private pressureEngine = new PressureEngine();
+  private shakeTimer: ReturnType<typeof setTimeout> | null = null;
 
   hydrate() {
     if (this.hydrated || typeof window === 'undefined') return;
@@ -103,9 +113,67 @@ class QuizAppStore {
   }
 
   updatePrefs(patch: Partial<UserPreferences>) {
+    const prevLevel = this.data.prefs.pressureLevel;
     this.data.prefs = { ...this.data.prefs, ...patch };
     if (patch.theme) this.applyTheme(patch.theme);
+    if (patch.pressureLevel !== undefined && patch.pressureLevel !== prevLevel) {
+      this.resetPressureSession();
+    }
     this.persist();
+  }
+
+  setPressureLevel(level: PressureLevel) {
+    this.updatePrefs({ pressureLevel: level });
+  }
+
+  resetPressureSession() {
+    this.pressureEngine.resetSession();
+    this.pressureEvent = null;
+    this.pressureTiltCount = 0;
+    this.pressureShakeClass = 'none';
+  }
+
+  private emitPressure(dispatch: PressureDispatch | null) {
+    if (!dispatch) return;
+    this.pressureEvent = dispatch;
+    this.pressureTiltCount = dispatch.tiltCount;
+
+    if (this.data.prefs.pressureSoundEnabled) {
+      playPressureSound(dispatch.level, dispatch.reason === 'extreme-timeout');
+    }
+
+    if (dispatch.shake !== 'none') {
+      if (this.shakeTimer) clearTimeout(this.shakeTimer);
+      this.pressureShakeClass = 'none';
+      // 下一帧重加 class，确保连续触发时动画能够重新播放
+      if (typeof requestAnimationFrame !== 'undefined') {
+        requestAnimationFrame(() => {
+          this.pressureShakeClass = dispatch.shake;
+        });
+      } else {
+        this.pressureShakeClass = dispatch.shake;
+      }
+      this.shakeTimer = setTimeout(
+        () => {
+          this.pressureShakeClass = 'none';
+          this.shakeTimer = null;
+        },
+        dispatch.shake === 'extreme' ? 420 : 300,
+      );
+    }
+  }
+
+  triggerPressureTimeout(elapsedMs: number) {
+    const dispatch = this.pressureEngine.evaluateTimeout(
+      this.data.prefs.pressureLevel,
+      elapsedMs,
+    );
+    this.emitPressure(dispatch);
+  }
+
+  previewPressure(level: 1 | 2 | 3) {
+    const dispatch = this.pressureEngine.preview(level);
+    this.emitPressure(dispatch);
   }
 
   /** 智能刷题作答（答错入待攻克/复发回流；答对永不删除错题，只累加连对并在达标时归档沉淀） */
@@ -132,6 +200,7 @@ class QuizAppStore {
 
     let autoArchived = false;
     const existingMistake = this.data.mistakes[questionId];
+    const wasAlreadyMistake = Boolean(existingMistake);
     if (!isCorrect) {
       const wasArchived = existingMistake?.status === 'archived';
       this.data.mistakes = {
@@ -158,6 +227,14 @@ class QuizAppStore {
     }
 
     this.persist();
+    this.emitPressure(
+      this.pressureEngine.evaluateAnswer({
+        level: this.data.prefs.pressureLevel,
+        context: 'practice',
+        isCorrect,
+        wasAlreadyMistake,
+      }),
+    );
     return { isCorrect, autoArchived };
   }
 
@@ -183,6 +260,14 @@ class QuizAppStore {
       if (outcome.autoArchived) {
         this.notify('已达标！题目已转入「已归档沉淀」永久保留', 'success');
       }
+      this.emitPressure(
+        this.pressureEngine.evaluateAnswer({
+          level: this.data.prefs.pressureLevel,
+          context: 'mistake',
+          isCorrect: true,
+          wasAlreadyMistake: true,
+        }),
+      );
       return { isCorrect: true, autoArchived: outcome.autoArchived, relapsed: false };
     }
 
@@ -195,6 +280,14 @@ class QuizAppStore {
     if (relapsed) {
       this.notify('归档抽查答错，已回流「待攻克」重点复习', 'warn');
     }
+    this.emitPressure(
+      this.pressureEngine.evaluateAnswer({
+        level: this.data.prefs.pressureLevel,
+        context: 'mistake',
+        isCorrect: false,
+        wasAlreadyMistake: true,
+      }),
+    );
     return { isCorrect: false, autoArchived: false, relapsed };
   }
 

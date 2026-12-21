@@ -10,6 +10,7 @@
   import { isConfirmKey, isTypingTarget } from '../lib/shortcuts';
   import { store } from '../lib/storage.svelte';
   import type { AnswerValue, QuestionType } from '../lib/types';
+  import ExtremeCountdownBar from './ExtremeCountdownBar.svelte';
   import QuestionCard from './QuestionCard.svelte';
 
   let selectedUnit = $state<number | 'all'>(store.practiceFocusUnit);
@@ -238,7 +239,7 @@
 
   // 键盘切题快捷键（作答键位 T/F、A–E、1–5 含小键盘由 QuestionCard 统一接管）
   function onKeydown(e: KeyboardEvent) {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || !store.data.prefs.shortcutsEnabled) return;
     if (store.commandOpen || store.data.prefs.practiceViewMode !== 'focus') return;
     if (isTypingTarget(e.target)) return;
     if (!currentQuestion) return;
@@ -414,16 +415,6 @@
             ⏭ 跳过已作答
           </button>
 
-          <button
-            type="button"
-            class="chip {store.data.prefs.autoNextOnCorrect ? 'active' : ''}"
-            onclick={() =>
-              store.updatePrefs({ autoNextOnCorrect: !store.data.prefs.autoNextOnCorrect })}
-            title="答对后短暂延迟自动切换下一题；答错则停留复盘"
-          >
-            ⚡ 答对自动下一题
-          </button>
-
           <div class="seg-toggle">
             <button
               type="button"
@@ -482,11 +473,23 @@
           {#if store.data.prefs.skipAnswered}
             · 未答 <strong class="unanswered-accent">{unansweredRemaining}</strong>
           {/if}
+          {#if store.data.prefs.autoNextOnCorrect}
+            · <span class="auto-next-tag">⚡ 自动切题</span>
+          {/if}
         </span>
         <span class="kbd-tip">
           快捷键：<kbd>T/F</kbd> 或 <kbd>1/2</kbd> 判断 · <kbd>A–D</kbd> 或 <kbd>1–4</kbd>(含小键盘) 选答 · <kbd>←</kbd><kbd>→</kbd> 切题 · <kbd>Enter</kbd> 确认/{store.data.prefs.skipAnswered ? '下一未答' : '下一题'}
         </span>
       </div>
+
+      {#if store.data.prefs.pressureLevel === 3}
+        <ExtremeCountdownBar
+          active={Boolean(currentQuestion && !isQuestionRevealed(currentQuestion.id))}
+          questionKey={currentQuestion ? `${currentQuestion.id}:${retryingIds[currentQuestion.id] ? 'r' : 'n'}` : ''}
+          paused={store.commandOpen}
+          onTimeout={(ms) => store.triggerPressureTimeout(ms)}
+        />
+      {/if}
 
       <QuestionCard
         question={currentQuestion}
@@ -725,6 +728,11 @@
 
   .unanswered-accent {
     color: var(--accent);
+  }
+
+  .auto-next-tag {
+    color: var(--semantic-correct);
+    font-weight: 700;
   }
 
   .kbd-tip kbd {

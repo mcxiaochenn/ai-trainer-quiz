@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { PRESSURE_META } from '../lib/pressure-engine';
   import { store } from '../lib/storage.svelte';
   import type { NavTab } from '../lib/types';
   import BrowsePanel from './BrowsePanel.svelte';
@@ -8,12 +9,14 @@
   import MistakePanel from './MistakePanel.svelte';
   import OverviewPanel from './OverviewPanel.svelte';
   import PracticePanel from './PracticePanel.svelte';
-
-  let showDataModal = $state(false);
-  let fileInput = $state<HTMLInputElement | null>(null);
+  import PressureOverlay from './PressureOverlay.svelte';
+  import SettingsPanel from './SettingsPanel.svelte';
 
   const buildCommit = typeof __BUILD_COMMIT__ !== 'undefined' ? __BUILD_COMMIT__ : 'local';
   const buildTime = typeof __BUILD_TIME__ !== 'undefined' ? __BUILD_TIME__ : '';
+
+  const pressureLevel = $derived(store.data.prefs.pressureLevel);
+  const pressureMeta = $derived(PRESSURE_META[pressureLevel]);
 
   onMount(() => {
     store.hydrate();
@@ -59,42 +62,6 @@
         store.commandOpen = true;
       }
     }
-  }
-
-  function exportSaveFile() {
-    const content = store.exportJson();
-    const blob = new Blob([content], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const stamp = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
-    a.href = url;
-    a.download = `dusklight-ai3-save-${stamp}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    store.notify('存档 JSON 已导出', 'success');
-  }
-
-  function handleImportFile(e: Event) {
-    const input = e.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        store.importJson(String(reader.result ?? ''));
-        showDataModal = false;
-      } catch (err) {
-        store.notify(
-          `导入失败：${err instanceof Error ? err.message : 'JSON 格式不正确'}`,
-          'error',
-        );
-      } finally {
-        input.value = '';
-      }
-    };
-    reader.readAsText(file);
   }
 </script>
 
@@ -142,14 +109,26 @@
           {themeLabel}
         </button>
 
-        <button type="button" class="tool-btn" onclick={() => (showDataModal = true)} title="存档备份与迁移">
-          💾 存档
+        <button
+          type="button"
+          class="tool-btn settings-btn {store.activeTab === 'settings' ? 'is-active' : ''} {pressureLevel > 0 ? `is-pressure-${pressureLevel}` : ''}"
+          onclick={() => (store.activeTab = 'settings')}
+          title="偏好设置、压力模式与本地存档"
+        >
+          <span>⚙️ 设置</span>
+          {#if pressureLevel > 0}
+            <span class="pressure-chip mono is-lv-{pressureLevel}">{pressureMeta.shortLabel}</span>
+          {/if}
         </button>
       </div>
     </div>
   </header>
 
-  <main class="page-container">
+  <main
+    class="page-container {store.pressureShakeClass !== 'none'
+      ? `is-pressure-shake-${store.pressureShakeClass}`
+      : ''}"
+  >
     {#if store.activeTab === 'overview'}
       <OverviewPanel />
     {:else if store.activeTab === 'practice'}
@@ -158,6 +137,8 @@
       <BrowsePanel />
     {:else if store.activeTab === 'exam'}
       <ExamPanel />
+    {:else if store.activeTab === 'settings'}
+      <SettingsPanel />
     {:else}
       <MistakePanel />
     {/if}
@@ -174,37 +155,7 @@
 </div>
 
 <CommandPalette />
-
-{#if showDataModal}
-  <!-- svelte-ignore a11y_click_events_have_key_events -->
-  <!-- svelte-ignore a11y_no_static_element_interactions -->
-  <div class="modal-mask" onclick={() => (showDataModal = false)}>
-    <div class="modal-card glass-panel-elevated" onclick={(e) => e.stopPropagation()}>
-      <div class="modal-head">
-        <h3>💾 存档备份与旧版迁移</h3>
-        <button type="button" class="btn btn-ghost btn-xs" onclick={() => (showDataModal = false)}>✕</button>
-      </div>
-      <p class="modal-desc">
-        所有刷题进度、错题沉淀库（含归档记录与错因笔记）、收藏夹和模拟考记录均保存在当前浏览器本地。支持导出为 JSON 备份，且<strong>兼容直接导入原版 HTML 导出的 <code>ai3-save-*.json</code> 存档</strong>并自动映射到统一题号。
-      </p>
-      <div class="modal-actions">
-        <button type="button" class="btn btn-primary" onclick={exportSaveFile}>
-          ⬇ 导出 JSON 存档
-        </button>
-        <button type="button" class="btn btn-glass" onclick={() => fileInput?.click()}>
-          ⬆ 导入存档（支持新版 & 旧版）
-        </button>
-        <input
-          bind:this={fileInput}
-          type="file"
-          accept="application/json,.json"
-          class="hidden-file"
-          onchange={handleImportFile}
-        />
-      </div>
-    </div>
-  </div>
-{/if}
+<PressureOverlay />
 
 {#if store.toasts.length > 0}
   <div class="toast-stack" role="status" aria-live="polite">
@@ -334,6 +285,38 @@
     color: var(--accent);
   }
 
+  .settings-btn.is-active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .pressure-chip {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: var(--radius-full);
+    line-height: 1.35;
+  }
+
+  .pressure-chip.is-lv-1 {
+    background: var(--semantic-warn-bg);
+    color: var(--semantic-warn);
+  }
+
+  .pressure-chip.is-lv-2 {
+    background: oklch(0.64 0.21 35 / 0.18);
+    color: oklch(0.56 0.21 30);
+  }
+  :global(:root[data-theme='dark']) .pressure-chip.is-lv-2 {
+    color: oklch(0.78 0.18 35);
+  }
+
+  .pressure-chip.is-lv-3 {
+    background: oklch(0.58 0.25 22);
+    color: #fff;
+  }
+
   .search-trigger kbd {
     font-size: 10.5px;
     padding: 1px 5px;
@@ -372,57 +355,6 @@
   .build-stamp strong {
     color: var(--accent);
     font-weight: 700;
-  }
-
-  .modal-mask {
-    position: fixed;
-    inset: 0;
-    z-index: 210;
-    background: oklch(0.10 0.01 var(--hue) / 0.50);
-    backdrop-filter: blur(6px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-  }
-
-  .modal-card {
-    width: 100%;
-    max-width: 480px;
-    padding: 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .modal-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .modal-desc {
-    font-size: 13.5px;
-    color: var(--foreground-secondary);
-    line-height: 1.7;
-  }
-
-  .modal-desc code {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    background: var(--surface-subtle);
-  }
-
-  .modal-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-
-  .hidden-file {
-    display: none;
   }
 
   .toast-stack {

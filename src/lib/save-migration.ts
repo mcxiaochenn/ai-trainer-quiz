@@ -5,6 +5,7 @@ import type {
   ExamDraft,
   ExamRecord,
   PersistedState,
+  PressureLevel,
   UserPreferences,
 } from './types';
 
@@ -15,7 +16,14 @@ export const DEFAULT_PREFS: UserPreferences = {
   autoNextDelayMs: 650,
   practiceViewMode: 'focus',
   skipAnswered: false,
+  shortcutsEnabled: true,
+  pressureLevel: 0,
+  pressureSoundEnabled: true,
 };
+
+function sanitizePressureLevel(raw: unknown): PressureLevel {
+  return raw === 1 || raw === 2 || raw === 3 ? raw : 0;
+}
 
 export function createEmptyState(): PersistedState {
   return {
@@ -133,7 +141,20 @@ export function normalizeLoadedState(raw: unknown): PersistedState {
     base.examDraft = obj.examDraft as ExamDraft;
   }
   if (obj.prefs && typeof obj.prefs === 'object') {
-    base.prefs = { ...DEFAULT_PREFS, ...(obj.prefs as Partial<UserPreferences>) };
+    const incoming = obj.prefs as Partial<UserPreferences>;
+    base.prefs = {
+      ...DEFAULT_PREFS,
+      ...incoming,
+      pressureLevel: sanitizePressureLevel(incoming.pressureLevel),
+      shortcutsEnabled:
+        typeof incoming.shortcutsEnabled === 'boolean'
+          ? incoming.shortcutsEnabled
+          : DEFAULT_PREFS.shortcutsEnabled,
+      pressureSoundEnabled:
+        typeof incoming.pressureSoundEnabled === 'boolean'
+          ? incoming.pressureSoundEnabled
+          : DEFAULT_PREFS.pressureSoundEnabled,
+    };
   }
   return base;
 }
